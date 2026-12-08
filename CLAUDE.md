@@ -23,6 +23,8 @@ GitHub · GitHub Pages. No Unity/Unreal/Godot. No backend.
 - `npm run dev` — dev server (`--host` so phones on the LAN can connect)
 - `npm run typecheck` — TypeScript check
 - `npm test` — unit tests (Vitest, node env)
+- `npm run test:balance` — slow balance simulations (tests/balance)
+- `npm run smoke` — Playwright touch smoke test against a running preview
 - `npm run build` — typecheck + production build into `dist/`
 - `BASE_PATH=/<repo>/ npm run build` — build for GitHub Pages project sites
 

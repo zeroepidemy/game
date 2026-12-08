@@ -61,6 +61,12 @@ export class ResourceSystem {
     if (worse) this.addDna(RESOURCE_CONFIG.dnaDistrictBonus[to]);
   }
 
+  /** Re-align internal delta counters after loading a save. */
+  syncCounters(sim: Simulation): void {
+    this.lastInfected = sim.infection.totals.infectedEver;
+    this.lastZombies = sim.infection.totals.zombiesEver;
+  }
+
   spendDna(amount: number): boolean {
     if (this.r.dna + 1e-9 < amount) return false;
     this.r.dna -= amount;

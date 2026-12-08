@@ -3,9 +3,16 @@
 Mobile-first isometric zombie-infection strategy game for the browser.
 Evolve the NECROSE infection, watch a living city react, and dominate every district.
 
-> Status: **Phase 00 — foundation**. The app boots a PixiJS renderer with an
-> isometric test grid and a minimal HUD. Gameplay starts in Phase 01+
-> (see `docs/ROADMAP.md`).
+> Status: **Phase 05 — playable MVP (v0.5.0)**. Play it at
+> https://zeroepidemy.github.io/game/
+
+## How to play
+1. Tap a building to choose patient zero and start the outbreak.
+2. The city reacts: alert levels, hospitals researching a cure, quarantine,
+   shelters, police and finally the military.
+3. Spend DNA on evolutions (🧬 Evoluir) and biomass on abilities (frenzy, new focus).
+4. Win by dominating the city; lose if the cure reaches 100% or the infection
+   is eradicated. Progress autosaves locally (Continue on the start screen).
 
 ## Requirements
 - Node.js 20+ (developed on 22) and npm 10+
@@ -22,6 +29,8 @@ To test on an Android phone: connect it to the same Wi-Fi and open the
 ```bash
 npm run typecheck
 npm test
+npm run test:balance   # slow headless balance runs (passive loses, active wins)
+npm run smoke          # touch drag/pinch smoke test (needs a running preview + Chrome)
 npm run build      # outputs dist/
 npm run preview    # serve the production build locally
 ```

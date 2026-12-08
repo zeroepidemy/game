@@ -89,3 +89,22 @@ product owner may change.
 Without resistance or evolutions, NECROSE reaches ~1,500 infected by day 4 and
 the whole city by day 6–7 (seed "dyn"). Phase 04 resistance must be able to
 stop a passive player; evolutions must let an active player overcome it.
+
+### D-011 (default, change if you prefer) Victory and defeat
+- Victory: no building shelters 5+ humans AND (all districts dominated OR
+  surviving civilians ≤ 2% of the population). Setting
+  `OUTCOME_CONFIG.requireAllDistricts = true` makes full domination mandatory.
+- Defeat: the cure reaches 100%, or no carriers/zombies remain while humans survive.
+Flagged as defaults for the product owner to adjust.
+
+### T-015 Balance targets
+Measured with `npm run test:balance` (seed "dyn", patient zero in Torre
+Atlântica): a passive player loses to the cure around day 12; a simple active
+player (buys every evolution in a fixed order, uses abilities) wins around
+day 9. At 3× a game day lasts 48 s, so an MVP match takes roughly 7–10 minutes.
+
+### T-016 Save format
+JSON in `localStorage` key `marco-zero:save:v1`; population typed arrays are
+base64 (~270 KB). The city and initial population are rebuilt from the seed,
+then the save overwrites dynamic state. Saves are versioned and rejected if the
+version or population size differs.

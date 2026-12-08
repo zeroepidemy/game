@@ -21,7 +21,9 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['tests/**/*.test.ts'],
-    testTimeout: 60000,
+    // Slow full-game balance runs only with `npm run test:balance`.
+    include: process.env.BALANCE ? ['tests/balance/**/*.test.ts'] : ['tests/**/*.test.ts'],
+    exclude: process.env.BALANCE ? [] : ['tests/balance/**'],
+    testTimeout: process.env.BALANCE ? 600000 : 60000,
   },
 });

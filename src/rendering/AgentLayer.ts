@@ -7,7 +7,6 @@ import { hash01 } from '@/utils/Random';
 
 /** Zoom at which individual agents become visible (below: aggregated crowds). */
 export const AGENT_ZOOM_THRESHOLD = 0.55;
-const MAX_SPRITES = 900;
 
 export const HEALTH_COLORS: Record<number, number> = {
   [Health.Healthy]: 0xdfe8ef,
@@ -33,6 +32,8 @@ export class AgentLayer {
   private readonly crowd = new Graphics();
   private readonly tileCounts = new Map<number, { n: number; zombies: number; x: number; y: number }>();
   visibleCount = 0;
+  /** Sprite budget; lowered automatically on slow devices. */
+  maxSprites = 900;
 
   constructor(
     private readonly entityLayer: Container,
@@ -66,7 +67,7 @@ export class AgentLayer {
     }
     const rect = camera.visibleRect(40);
     let used = 0;
-    for (let i = 0; i < pop.count && used < MAX_SPRITES; i++) {
+    for (let i = 0; i < pop.count && used < this.maxSprites; i++) {
       if (pop.location[i] !== OUTSIDE) continue;
       const h = pop.health[i];
       if (h === Health.Destroyed) continue;

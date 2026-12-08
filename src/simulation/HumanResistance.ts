@@ -84,6 +84,11 @@ export class HumanResistance {
     this.evacuationTarget = sim.city.districts.map(() => NONE);
   }
 
+  /** Re-align internal counters after loading a save. */
+  syncCounters(sim: Simulation): void {
+    this.lastDeaths = sim.infection.totals.deaths;
+  }
+
   get stageName(): string {
     return CFG.stageNames[this.state.stage];
   }

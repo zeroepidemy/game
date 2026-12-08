@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.5.0] — 2026-12-08 — Phase 05: playable MVP
+### Added
+- `systems/OutcomeSystem` (configurable victory/defeat), `systems/SaveSystem` (versioned localStorage save, base64 typed arrays).
+- `ui/Screens`: start screen (new/continue) and end screen with report.
+- Adaptive sprite budget based on measured FPS.
+- `tests/balance/` full-game balance runs (`npm run test:balance`); SpatialGrid and Save tests.
+### Changed
+- Cure research speed scales with public alert; hospitals work while free of zombies.
+- Economy and resistance tuned from headless runs (DNA, biomass, unit fire rates, alert gains).
+- `SpatialGrid.nearest` searches in rings with early exit and skips empty 4×4 blocks.
+
 ## [0.4.0] — 2026-12-08 — Phase 04: strategy systems
 ### Added
 - `data/balance.ts` (resources, resistance, territory, outcome config), `data/evolutions/` (12 evolutions, 2 abilities).

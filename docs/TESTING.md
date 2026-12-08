@@ -8,7 +8,9 @@
   and on an Android phone (LAN URL). Check: canvas fills screen, HUD below
   the notch/status bar, no page scroll or browser zoom on pinch, FPS shown.
 
-Every milestone must end with all three commands green.
+- `npm run test:balance` — slow full-game balance runs (passive must lose, active must win).
+
+Every milestone must end with typecheck, unit tests and build green.
 
 - Mobile smoke test: `npm run build && npx vite preview --port 4173`, then
   `node scripts/smoke.mjs http://localhost:4173/ /tmp` (uses system Chrome via
@@ -59,3 +61,15 @@ Every milestone must end with all three commands green.
 | Build | ✅ pass |
 | Touch flow test | ✅ start outbreak, open "Evoluir", buy Saliva Contagiosa (DNA 8 → 2... then earned), open "Bairros", rotate to landscape; no console errors |
 | Headless balance (seed "dyn", 10 days) | passive player: resistance contains zombies, cure ~66% by day 10 (defeat path); scripted active player (buys evolutions, uses abilities): ~2,000 zombies by day 5, humans below 300 by day 11 |
+
+### 2026-12-08 — Phase 05
+| Check | Result |
+|---|---|
+| Typecheck | ✅ pass |
+| Unit tests | ✅ 47/47 (+Save 2, SpatialGrid 1 brute-force comparison) |
+| Balance tests | ✅ 2/2 — passive: defeat by cure; active: victory before day 12 |
+| Build | ✅ pass (JS 321 kB, 102 kB gzip) |
+| Touch flow (production build) | ✅ start screen → new game → outbreak → 3× → autosave on hide (274 KB) → reload → "Continuar (dia 1)" restores the game; only SwiftShader driver warnings in console |
+| End screen | ✅ rendered in the dev build with a forced outcome (UI check only; outcome logic covered by balance tests) |
+| Headless performance | ✅ ~1.3 ms/tick average over a 6-day active game (Node, desktop CPU) |
+| Real Android device | ⏳ pending (product owner) |

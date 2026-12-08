@@ -19,6 +19,9 @@ import { Hud } from '@/ui/Hud';
 import { EvolutionSheet } from '@/ui/EvolutionSheet';
 import { DistrictSheet } from '@/ui/DistrictSheet';
 import { button, el, fmt, pct, setText } from '@/ui/dom';
+import { EndScreen, StartScreen } from '@/ui/Screens';
+import { clearStorage, loadFromStorage, restore, saveToStorage, serialize } from '@/systems/SaveSystem';
+import { AGENT_ZOOM_THRESHOLD } from '@/rendering/AgentLayer';
 
 /** UI interaction mode. */
 export type GameFlow = 'choosing' | 'running' | 'targeting';
@@ -54,8 +57,13 @@ export class Game {
   private evolveButton: HTMLButtonElement | null = null;
   private abilityButtons = new Map<AbilityId, HTMLButtonElement>();
   private abilityRow: HTMLElement | null = null;
+  private hudRoot: HTMLElement | null = null;
+  private readonly seed: string;
+  private saveTimer = 0;
+  private fpsSamples: number[] = [];
 
   constructor(seed = TEST_CITY.seed) {
+    this.seed = seed;
     this.sim = new Simulation(TEST_CITY, seed);
     this.camera = new Camera(Renderer.cityBounds(this.sim.city));
     this.prevX = new Float32Array(this.sim.pop.x);
@@ -81,7 +89,9 @@ export class Game {
     const pixi = this.renderer.app.renderer;
     this.agents = new AgentLayer(this.renderer.entityLayer, this.renderer.overlayLayer, pixi);
     this.units = new UnitLayer(this.renderer.entityLayer, this.renderer.fxLayer, pixi);
+    this.hudRoot = hudRoot;
     this.buildHud(hudRoot);
+    this.showStartScreen();
 
     this.camera.setViewport(this.renderer.screenWidth, this.renderer.screenHeight);
     this.recenter();
@@ -110,8 +120,72 @@ export class Game {
       if (this.uiTimer >= 250) {
         this.uiTimer = 0;
         this.refreshHud(ticker.FPS);
+        this.adaptQuality(ticker.FPS);
+      }
+      this.saveTimer += ticker.deltaMS;
+      if (this.saveTimer >= 20000) {
+        this.saveTimer = 0;
+        this.save();
       }
     });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') this.save();
+    });
+    window.addEventListener('pagehide', () => this.save());
+  }
+
+  /** Autosave (only once the outbreak has started). */
+  save(): void {
+    if (this.flow === 'choosing' || !this.sim.infection.started) return;
+    saveToStorage(localStorage, serialize(this.sim, this.seed));
+  }
+
+  private showStartScreen(): void {
+    const data = loadFromStorage(localStorage);
+    const savedDay = data && data.seed === this.seed && data.populationCount === this.sim.pop.count ? Math.floor((data.tick + 360) / 1440) + 1 : null;
+    const screen = new StartScreen(
+      savedDay,
+      () => {
+        clearStorage(localStorage);
+      },
+      () => {
+        if (!data) return;
+        try {
+          restore(this.sim, data);
+          this.prevX.set(this.sim.pop.x);
+          this.prevY.set(this.sim.pop.y);
+          this.flow = 'running';
+          this.setHint(null);
+          this.refreshAbilityButtons();
+          if (this.sim.outcome) this.showEndScreen();
+        } catch (err) {
+          console.warn('[MarcoZero] Could not load save', err);
+          clearStorage(localStorage);
+          this.toasts.show('Não foi possível carregar o jogo salvo.', 'danger');
+        }
+      },
+    );
+    this.hudRoot?.append(screen.root);
+  }
+
+  private showEndScreen(): void {
+    this.setSpeed(0);
+    const screen = new EndScreen(this.sim, () => {
+      clearStorage(localStorage);
+      window.location.reload();
+    });
+    this.hudRoot?.append(screen.root);
+  }
+
+  /** Lower sprite budget on slow devices; restore when smooth again. */
+  private adaptQuality(fps: number): void {
+    this.fpsSamples.push(fps);
+    if (this.fpsSamples.length < 12) return;
+    const avg = this.fpsSamples.reduce((a, b) => a + b, 0) / this.fpsSamples.length;
+    this.fpsSamples.length = 0;
+    if (!this.agents || this.camera.zoom < AGENT_ZOOM_THRESHOLD) return;
+    if (avg < 38) this.agents.maxSprites = Math.max(250, this.agents.maxSprites - 150);
+    else if (avg > 55) this.agents.maxSprites = Math.min(900, this.agents.maxSprites + 100);
   }
 
   setSpeed(speed: SimulationSpeed): void {
@@ -182,6 +256,10 @@ export class Game {
       this.toasts.show(`${name}: ${DISTRICT_STATE_LABEL[to]}`, worse ? 'infection' : 'human');
     });
     b.on('ability:used', ({ ability }) => this.toasts.show(`${this.sim.abilities.defs[ability]?.name ?? ability} ativada!`));
+    b.on('game:over', () => {
+      this.save();
+      this.showEndScreen();
+    });
   }
 
   private recenter(): void {

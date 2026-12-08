@@ -45,8 +45,46 @@ Legend: ✅ done · 🔄 in progress · ⏳ planned
 - ✅ Territory: per-district infection %, zombie control %, states (Estável, Surto suspeito, Surto ativo, Em colapso, Dominado) with hysteresis
 - ✅ UI: resource HUD, alert/cure meters, evolution sheet, districts sheet, ability buttons, unit sprites and shot tracers
 
-## PHASE 05 — Playable MVP ⏳
-Victory/defeat, local save, balancing, mobile optimization, full testing.
+## PHASE 05 — Playable MVP ✅
+- ✅ Start screen (new game / continue), end screen with outbreak report
+- ✅ Configurable victory/defeat (`OUTCOME_CONFIG`): win when no human community remains and every district is dominated or survivors ≤ 2%; lose when the cure reaches 100% or the infection is eradicated
+- ✅ Local save in `localStorage` (autosave every 20 s, on app hide/close), versioned, deterministic continue
+- ✅ Balancing with headless full-game runs: passive player loses to the cure (~day 12), scripted active player wins (~day 9)
+- ✅ Mobile optimization: ring-ordered neighbour search + empty-block skipping, staggered AI, adaptive sprite budget when FPS drops
+- ✅ Full test pass: 47 unit tests + 2 balance tests + touch smoke tests
+
+## MVP checklist (directive §12)
+| # | Requirement | Status |
+|---|---|---|
+| 1 | Mobile-responsive interface | ✅ portrait + landscape, safe areas |
+| 2 | Isometric city rendering | ✅ |
+| 3 | Camera drag | ✅ with inertia |
+| 4 | Pinch zoom | ✅ |
+| 5 | Small handcrafted city | ✅ Porto Esperança |
+| 6 | Four neighborhoods | ✅ |
+| 7 | 15–25 buildings | ✅ 22 |
+| 8 | Up to 5,000 inhabitants | ✅ 5,000 |
+| 9 | Individual agents near camera | ✅ |
+| 10 | Infection activation | ✅ tap a building |
+| 11 | NECROSE lifecycle | ✅ |
+| 12 | Visible zombie transformation | ✅ color/shape change, building tint |
+| 13 | Basic zombie behaviour | ✅ chase, horde targeting, barricades |
+| 14 | Infection propagation | ✅ indoor, outdoor, bites |
+| 15 | Four resources | ✅ DNA, Biomassa, Consciência, Domínio |
+| 16 | ~10 evolutions | ✅ 12 (+2 abilities) |
+| 17 | Basic human resistance | ✅ hospitals, quarantine, shelters, police, military, cure |
+| 18 | Neighborhood contamination % | ✅ |
+| 19 | Territory domination | ✅ |
+| 20 | Pause and speed controls | ✅ II / 1× / 2× / 3× |
+| 21 | Victory and defeat | ✅ |
+| 22 | Local save | ✅ |
+
+## After the MVP (proposed)
+- Real Android device testing and tuning (needs the product owner's phone)
+- Art pass (sprites instead of vector shapes), sound
+- PWA (manifest + service worker), then Capacitor packaging
+- More zombie archetypes (Runner, Brute, Crawler, Mutant), more infection classes
+- Seed-based procedural city generator
 
 ## PHASE 06 — GitHub Pages ⏳
 Production build, GitHub Actions, deployment, mobile verification, docs.
