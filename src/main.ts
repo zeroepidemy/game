@@ -7,7 +7,7 @@ function requireElement(id: string): HTMLElement {
   return el;
 }
 
-// Block browser pinch/double-tap zoom so the game can own those gestures.
+// Block browser pinch/double-tap zoom so the game owns those gestures.
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
 

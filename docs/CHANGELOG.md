@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.0] — 2026-12-08 — Phase 01: visual foundation
+### Added
+- `world/City` model (tiles, roads, districts, building lookup, doors) and `world/Pathfinding` (Dijkstra flow fields, road-preferring).
+- `world/Camera` pure camera model; `ui/input/GestureController` (pointer events: drag + inertia, pinch, wheel, tap).
+- `rendering/GroundView`, `rendering/BuildingView` (extruded iso boxes, state tints, barricade and selection overlays, hit polygons).
+- Handcrafted test city data `data/cities/testCity.ts` and building archetypes `data/buildingTypes.ts`.
+- Building info panel, "Centralizar" camera button, SVG favicon.
+- `scripts/smoke.mjs`: Playwright-core smoke test on system Chrome with simulated touch drag/pinch.
+
 ## [0.0.1] — 2026-12-08 — Phase 00
 ### Added
 - Project scaffold: TypeScript (strict), Vite 8, PixiJS 8, Vitest 5.

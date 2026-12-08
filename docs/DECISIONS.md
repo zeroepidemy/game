@@ -50,3 +50,20 @@ Runtime: `pixi.js` only. Dev: `typescript`, `vite`, `vitest`, `@types/node`.
 The deploy workflow was added early (planned for Phase 06) so each milestone
 can be tried on a real Android phone. Base path comes from
 `actions/configure-pages` (`/game/`).
+
+### T-009 No camera rotation in the MVP
+The directive allows "limited rotation if technically appropriate". Rotating an
+isometric 2.5D scene requires redrawing every building from 4 viewpoints and
+re-sorting depth; the cost and art complexity are not justified for the MVP.
+Revisit after the MVP (would be 90° steps).
+
+### T-010 Flow fields instead of per-agent A*
+Each building has a precomputed Dijkstra distance field (41×41 tiles × 22
+buildings ≈ 37k floats). Agents move by picking the neighbor with the lowest
+distance: O(1) per step, which scales to thousands of agents on mobile.
+Roads cost 1, lots 2.5, so people prefer streets.
+
+### T-011 `noUncheckedIndexedAccess` disabled
+The simulation is typed-array heavy; the flag turns every array read into
+`number | undefined`, adding noise without catching real bugs there. Other
+strict flags remain on.

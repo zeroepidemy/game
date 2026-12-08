@@ -1,60 +1,94 @@
-import { Application, Container, Graphics } from 'pixi.js';
+import { Application, Container } from 'pixi.js';
 import { GAME_CONFIG } from '@/data/config';
+import type { City } from '@/world/City';
+import type { Camera } from '@/world/Camera';
 import { gridToScreen } from '@/world/Isometric';
+import { GroundView } from './GroundView';
+import { BuildingView } from './BuildingView';
 
 /**
- * Owns the PixiJS application. The only module (with its children in
- * src/rendering/) allowed to import pixi.js. Simulation never touches it.
+ * Owns the PixiJS application and the world scene graph.
+ * Only src/rendering/ imports pixi.js. Reads simulation state; never mutates it.
  */
 export class Renderer {
   readonly app = new Application();
+  /** World container: transformed by the camera. */
   readonly world = new Container();
-  private static readonly CHECK_GRID_SIZE = 8;
+  readonly groundLayer = new Container();
+  readonly overlayLayer = new Container();
+  /** Depth-sorted layer for buildings and agents. */
+  readonly entityLayer = new Container();
+  readonly fxLayer = new Container();
+  readonly buildingViews: BuildingView[] = [];
 
   async init(host: HTMLElement): Promise<void> {
     await this.app.init({
       resizeTo: host,
       background: GAME_CONFIG.render.backgroundColor,
-      antialias: false, // cheaper on mobile GPUs; isometric art is pixel-aligned
+      antialias: false,
       autoDensity: true,
       resolution: Math.min(window.devicePixelRatio || 1, GAME_CONFIG.render.maxResolution),
       preference: 'webgl',
       powerPreference: 'high-performance',
     });
     host.appendChild(this.app.canvas);
+    this.entityLayer.sortableChildren = true;
+    this.world.addChild(this.groundLayer, this.overlayLayer, this.entityLayer, this.fxLayer);
     this.app.stage.addChild(this.world);
-    this.drawRendererCheck();
-    this.centerWorld();
-    this.app.renderer.on('resize', () => this.centerWorld());
   }
 
   get rendererName(): string {
     return this.app.renderer.name;
   }
 
-  private centerWorld(): void {
-    // Center the test grid's middle tile on screen.
-    const mid = gridToScreen({ x: Renderer.CHECK_GRID_SIZE / 2, y: Renderer.CHECK_GRID_SIZE / 2 });
-    this.world.position.set(this.app.screen.width / 2 - mid.x, this.app.screen.height / 2 - mid.y);
+  get screenWidth(): number {
+    return this.app.screen.width;
   }
 
-  /**
-   * Phase 00 smoke test: a small isometric tile grid proving the renderer,
-   * projection math and resize handling work. Replaced by the city in Phase 01.
-   */
-  private drawRendererCheck(): void {
-    const size = Renderer.CHECK_GRID_SIZE;
-    const g = new Graphics();
-    for (let x = 0; x < size; x++) {
-      for (let y = 0; y < size; y++) {
-        const p = gridToScreen({ x, y });
-        const shade = (x + y) % 2 === 0 ? 0x1d2630 : 0x232e3a;
-        g.poly([p.x, p.y, p.x + 32, p.y + 16, p.x, p.y + 32, p.x - 32, p.y + 16])
-          .fill(shade)
-          .stroke({ width: 1, color: 0x2f3c4a });
+  get screenHeight(): number {
+    return this.app.screen.height;
+  }
+
+  buildCity(city: City): void {
+    this.groundLayer.removeChildren();
+    this.entityLayer.removeChildren();
+    this.buildingViews.length = 0;
+    this.groundLayer.addChild(new GroundView(city));
+    for (const b of city.buildings) {
+      const view = new BuildingView(b);
+      this.buildingViews.push(view);
+      this.entityLayer.addChild(view);
+    }
+  }
+
+  applyCamera(camera: Camera): void {
+    this.world.scale.set(camera.zoom);
+    this.world.position.set(
+      camera.viewportWidth / 2 - camera.x * camera.zoom,
+      camera.viewportHeight / 2 - camera.y * camera.zoom,
+    );
+  }
+
+  /** Front-most building under a world-space point, or -1. */
+  pickBuilding(worldX: number, worldY: number): number {
+    let best = -1;
+    let bestDepth = -Infinity;
+    for (const v of this.buildingViews) {
+      if (v.zIndex > bestDepth && v.hitTest(worldX, worldY)) {
+        best = v.building.id;
+        bestDepth = v.zIndex;
       }
     }
-    this.world.addChild(g);
+    return best;
+  }
+
+  /** World-space bounds of the projected city (for camera clamping). */
+  static cityBounds(city: City): { minX: number; minY: number; maxX: number; maxY: number } {
+    const top = gridToScreen({ x: 0, y: 0 });
+    const right = gridToScreen({ x: city.width, y: 0 });
+    const bottom = gridToScreen({ x: city.width, y: city.height });
+    const left = gridToScreen({ x: 0, y: city.height });
+    return { minX: left.x, minY: top.y - 100, maxX: right.x, maxY: bottom.y };
   }
 
   destroy(): void {

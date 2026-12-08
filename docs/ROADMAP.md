@@ -10,9 +10,13 @@ Legend: ✅ done · 🔄 in progress · ⏳ planned
 - ✅ CLAUDE.md and docs
 - ✅ GitHub repository `zeroepidemy/game` (public) + Pages deploy workflow (early, so every milestone is testable on a phone)
 
-## PHASE 01 — Visual foundation ⏳
-Application shell, isometric renderer, handcrafted test city, camera drag,
-pinch zoom, mobile UI.
+## PHASE 01 — Visual foundation ✅
+- ✅ Application shell with safe-area HUD
+- ✅ Isometric renderer: ground, roads, extruded buildings with windows and roof markers
+- ✅ Handcrafted test city "Porto Esperança": 41×41 tiles, 4 districts, 22 buildings, all 10 categories
+- ✅ Camera: one-finger drag with inertia, pinch zoom around fingers, mouse wheel, clamped bounds
+- ✅ Tap to select a building (front-most hit test) + info panel
+- ✅ Flow-field pathfinding precomputed per building (ready for Phase 02)
 
 ## PHASE 02 — Living city ⏳
 Buildings, districts, population simulation, near-camera agents, aggregated simulation.

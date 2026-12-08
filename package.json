@@ -1,7 +1,7 @@
 {
   "name": "marco-zero",
   "private": true,
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Marco Zero: mobile-first isometric zombie infection strategy game (browser, PixiJS).",
   "type": "module",
   "engines": {
@@ -20,6 +20,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
+    "playwright-core": "^1.65.2",
     "typescript": "^5.9.3",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
