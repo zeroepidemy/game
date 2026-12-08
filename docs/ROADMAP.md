@@ -26,8 +26,15 @@ Legend: ✅ done · 🔄 in progress · ⏳ planned
 - ✅ District info on tap (residents, people present, buildings); building occupancy in info panel
 - ✅ Game clock (day/time) and speed controls (pause/1×/2×/3×) — moved up from Phase 04 to watch routines
 
-## PHASE 03 — NECROSE ⏳
-Infection lifecycle, propagation, zombie transformation, basic zombie movement, visualization.
+## PHASE 03 — NECROSE ✅
+- ✅ Infection class architecture (`data/infections/`): NECROSE defined as data (traits), open to future classes
+- ✅ Lifecycle: Healthy → Exposed → Infected → Symptomatic → Dead → Reanimated (+ Isolated, Destroyed states reserved for Phase 04)
+- ✅ Transmission: indoor (share of contagious occupants), outdoor close contact, zombie bites (indoor and street)
+- ✅ Zombie behaviour: chase visible humans, target crowded buildings (horde intelligence), break barricades, wander
+- ✅ Human reactions: panic and flee to a safe building, symptomatic people stay home, crowds fight lone zombies indoors
+- ✅ Patient zero chosen by tapping a building (confirmation button)
+- ✅ Visualization: agent colors by state, building tints (infected/crisis/abandoned), district contamination overlay, event toasts
+- ✅ Performance: spatial grids for humans/zombies, allocation-free neighbor queries, staggered re-planning (~1.5–2.5 ms/tick for 5,000 agents in Node)
 
 ## PHASE 04 — Strategy systems ⏳
 DNA/resources, evolution tree (~10), territory domination, basic resistance AI, speed controls UI.

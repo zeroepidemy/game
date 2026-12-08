@@ -181,12 +181,15 @@ export function updateRoutine(
   city: City,
   day: number,
   minute: number,
+  tick: number,
   override: (i: number) => number,
   speedOf: (i: number) => number,
 ): void {
   for (let i = 0; i < pop.count; i++) {
     const h = pop.health[i];
     if (!isMobile(h) || h === Health.Reanimated) continue;
+    // People indoors re-plan every 4th tick (staggered): schedules are minute-scale anyway.
+    if (pop.location[i] !== OUTSIDE && (tick + i) % 4 !== 0 && pop.panic[i] === 0) continue;
     let want = override(i);
     if (want === NONE) want = routineDestination(pop, i, day, minute);
     if (want === NONE) continue;

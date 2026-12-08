@@ -41,3 +41,12 @@ Every milestone must end with all three commands green.
 | Unit tests | ✅ 29/29 (+Population 5 incl. performance budget) |
 | Build | ✅ pass |
 | Touch smoke test | ✅ commute visible (1,442 people on streets at 07:49), sprites when zoomed in, crowd dots zoomed out, building tap shows panel, no console errors |
+
+### 2026-12-08 — Phase 03
+| Check | Result |
+|---|---|
+| Typecheck | ✅ pass |
+| Unit tests | ✅ 33/33 (+Infection 4: seeding, lifecycle, spread in 3 days, determinism) |
+| Build | ✅ pass |
+| Touch flow test | ✅ tap building → "Começar a infecção aqui" → 3× speed → infected/zombie counts rise, building turns green with a zombie inside, no console errors |
+| Headless 8-day run (5,000 agents) | ✅ 1.4–2.3 ms/tick in Node |

@@ -5,6 +5,7 @@ import type { Camera } from '@/world/Camera';
 import { gridToScreen } from '@/world/Isometric';
 import { GroundView } from './GroundView';
 import { BuildingView } from './BuildingView';
+import { DistrictOverlay } from './DistrictOverlay';
 
 /**
  * Owns the PixiJS application and the world scene graph.
@@ -20,6 +21,7 @@ export class Renderer {
   readonly entityLayer = new Container();
   readonly fxLayer = new Container();
   readonly buildingViews: BuildingView[] = [];
+  districtOverlay: DistrictOverlay | null = null;
 
   async init(host: HTMLElement): Promise<void> {
     await this.app.init({
@@ -54,6 +56,8 @@ export class Renderer {
     this.entityLayer.removeChildren();
     this.buildingViews.length = 0;
     this.groundLayer.addChild(new GroundView(city));
+    this.districtOverlay = new DistrictOverlay(city);
+    this.groundLayer.addChild(this.districtOverlay);
     for (const b of city.buildings) {
       const view = new BuildingView(b);
       this.buildingViews.push(view);

@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.0] — 2026-12-08 — Phase 03: NECROSE
+### Added
+- `data/infections/` (InfectionClassDef, NECROSE traits), `simulation/Infection` (lifecycle, indoor/outdoor transmission, bites, civilian defense), `simulation/ZombieSimulation`, `simulation/SpatialGrid`.
+- Simulation event bus (`simulation/events.ts`) → UI toasts.
+- Patient-zero selection flow, building infection states, `rendering/DistrictOverlay`.
+- HUD: humans, infected, zombies, dead. Tests for lifecycle, spread and determinism.
+### Changed
+- Simulation step reorganized so aggregates/grids are rebuilt once per tick; indoor citizens re-plan every 4th tick.
+
 ## [0.2.0] — 2026-12-08 — Phase 02: living city
 ### Added
 - `simulation/Population` (SoA storage, routine, flow-field walking), `simulation/HealthState`, `simulation/Simulation` (headless root, clock, occupancy, district stats).

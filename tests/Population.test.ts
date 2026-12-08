@@ -15,7 +15,7 @@ describe('Population routine', () => {
   });
 
   it('commutes: people leave home in the morning and reach work', () => {
-    const sim = new Simulation(TEST_CITY, 'pop-test', 2000);
+    const sim = new Simulation(TEST_CITY, 'pop-test', { populationCount: 2000 });
     // Simulate 06:00 -> 11:00.
     let peakOutside = 0;
     for (let t = 0; t < 5 * 60; t++) {
@@ -35,7 +35,7 @@ describe('Population routine', () => {
   });
 
   it('everyone sleeps at home at 03:00', () => {
-    const sim = new Simulation(TEST_CITY, 'pop-test', 1000);
+    const sim = new Simulation(TEST_CITY, 'pop-test', { populationCount: 1000 });
     while (!(sim.day === 2 && sim.minuteOfDay === 3 * 60)) sim.step();
     let home = 0;
     for (let i = 0; i < sim.pop.count; i++) if (sim.pop.location[i] === sim.pop.home[i]) home++;
@@ -45,8 +45,8 @@ describe('Population routine', () => {
   });
 
   it('is deterministic for the same seed', () => {
-    const a = new Simulation(TEST_CITY, 'det', 800);
-    const b = new Simulation(TEST_CITY, 'det', 800);
+    const a = new Simulation(TEST_CITY, 'det', { populationCount: 800 });
+    const b = new Simulation(TEST_CITY, 'det', { populationCount: 800 });
     for (let t = 0; t < 200; t++) { a.step(); b.step(); }
     expect(Array.from(a.pop.x)).toEqual(Array.from(b.pop.x));
     expect(Array.from(a.pop.location)).toEqual(Array.from(b.pop.location));

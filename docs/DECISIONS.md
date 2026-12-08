@@ -79,3 +79,13 @@ If larger cities need it later, far districts can switch to compartment
 ### T-013 Game time scale
 1 tick (100 ms real at 1×) = 1 game minute. One game day = 2 min 24 s at 1×,
 48 s at 3×. Day 1 starts at 06:00.
+
+### D-010 (default, change if you prefer) Patient zero = tap a building
+The player taps a building and confirms "Começar a infecção aqui"; 3 occupants
+(or residents/workers if empty) become Infected. Flagged as a default the
+product owner may change.
+
+### T-014 Infection tuning baseline (no human resistance)
+Without resistance or evolutions, NECROSE reaches ~1,500 infected by day 4 and
+the whole city by day 6–7 (seed "dyn"). Phase 04 resistance must be able to
+stop a passive player; evolutions must let an active player overcome it.
