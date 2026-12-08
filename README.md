@@ -27,8 +27,8 @@ npm run preview    # serve the production build locally
 ```
 
 ## Deployment (GitHub Pages)
-Repository: https://github.com/zeroepidemy/Game
-Live build: https://zeroepidemy.github.io/Game/
+Repository: https://github.com/zeroepidemy/game
+Live build: https://zeroepidemy.github.io/game/
 
 Every push to `main` runs `.github/workflows/deploy.yml`: install, typecheck,
 tests, build, then deploy `dist/` to GitHub Pages. Pull requests run the same

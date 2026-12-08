@@ -34,7 +34,7 @@ jobs:
       - name: Build
         run: npm run build
         env:
-          # Repository path on Pages (e.g. "/Game/"); "./" for PR builds.
+          # Repository path on Pages (e.g. "/game/"); "./" for PR builds.
           BASE_PATH: ${{ steps.pages.outputs.base_path && format('{0}/', steps.pages.outputs.base_path) || './' }}
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request'

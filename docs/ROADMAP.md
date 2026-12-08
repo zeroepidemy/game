@@ -8,7 +8,7 @@ Legend: ✅ done · 🔄 in progress · ⏳ planned
 - ✅ Core: EventBus, fixed-timestep GameLoop, GameState, seeded Random, iso math
 - ✅ Vitest setup, 14 unit tests passing
 - ✅ CLAUDE.md and docs
-- ✅ GitHub repository `zeroepidemy/Game` (public) + Pages deploy workflow (early, so every milestone is testable on a phone)
+- ✅ GitHub repository `zeroepidemy/game` (public) + Pages deploy workflow (early, so every milestone is testable on a phone)
 
 ## PHASE 01 — Visual foundation ⏳
 Application shell, isometric renderer, handcrafted test city, camera drag,
