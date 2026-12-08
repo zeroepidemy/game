@@ -12,8 +12,8 @@ the product owner's authorization.
 | D-005 | 2026-12-08 | Stack: TypeScript, Vite, PixiJS, HTML5/CSS. No game engines. No backend. | Approved |
 | D-006 | 2026-12-08 | Hosting: GitHub Pages via GitHub Actions. | Approved |
 | D-007 | 2026-12-08 | Cities: handcrafted test city for MVP; seed-based procedural generation later. | Approved |
-| D-009 | 2026-12-08 | Official repository: `zeroepidemy/Game` (public, organization). | Approved |
 | D-008 | 2026-12-08 | First infection class NECROSE only; architecture open to FUNGUS, PARASITE, MUTATION, SHADOW. | Approved |
+| D-009 | 2026-12-08 | Official repository: `zeroepidemy/Game` (public, organization). | Approved |
 
 ## Technical decisions (made by Claude within the approved vision)
 
