@@ -18,8 +18,13 @@ Legend: ✅ done · 🔄 in progress · ⏳ planned
 - ✅ Tap to select a building (front-most hit test) + info panel
 - ✅ Flow-field pathfinding precomputed per building (ready for Phase 02)
 
-## PHASE 02 — Living city ⏳
-Buildings, districts, population simulation, near-camera agents, aggregated simulation.
+## PHASE 02 — Living city ✅
+- ✅ 5,000 simulated inhabitants (structure-of-arrays typed arrays), housed by building capacity, jobs by building weight
+- ✅ Daily routine: staggered commute (07:00–09:00), 9 h shifts, after-work leisure, midday errands, night at home
+- ✅ Movement along road-preferring flow fields; entering/leaving buildings; building occupancy
+- ✅ Hybrid view: individual pooled sprites near the camera (zoom ≥ 0.55, viewport-culled, max 900), aggregated crowd dots per tile when zoomed out
+- ✅ District info on tap (residents, people present, buildings); building occupancy in info panel
+- ✅ Game clock (day/time) and speed controls (pause/1×/2×/3×) — moved up from Phase 04 to watch routines
 
 ## PHASE 03 — NECROSE ⏳
 Infection lifecycle, propagation, zombie transformation, basic zombie movement, visualization.

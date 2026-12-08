@@ -67,3 +67,15 @@ Roads cost 1, lots 2.5, so people prefer streets.
 The simulation is typed-array heavy; the flag turns every array read into
 `number | undefined`, adding noise without catching real bugs there. Other
 strict flags remain on.
+
+### T-012 Hybrid population: per-agent simulation, LOD rendering
+All 5,000 citizens are simulated individually in typed arrays (measured well
+under 4 ms per tick in Node), which keeps infection exact and deterministic.
+"Aggregation" happens in presentation: individual sprites only when zoomed in
+and on screen (max 900 pooled sprites), crowd dots per tile when zoomed out.
+If larger cities need it later, far districts can switch to compartment
+(count-based) simulation behind the same `DistrictStats` interface.
+
+### T-013 Game time scale
+1 tick (100 ms real at 1×) = 1 game minute. One game day = 2 min 24 s at 1×,
+48 s at 3×. Day 1 starts at 06:00.

@@ -57,3 +57,14 @@ export function hashString(text: string): number {
   }
   return hash >>> 0;
 }
+
+/** Stateless integer hash → [0, 1). Used for per-agent, per-day decisions. */
+export function hash01(a: number, b = 0): number {
+  let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x632be5ab, 0xc2b2ae35);
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x7feb352d);
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x846ca68b);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}

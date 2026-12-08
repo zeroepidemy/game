@@ -115,7 +115,9 @@ html, body {
 }
 .panel h3 { margin: 0 0 4px; font-size: 15px; }
 .panel .row { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
-.panel .close { float: right; min-height: 36px; }
+.panel { position: relative; }
+.panel .close { position: absolute; top: 6px; right: 6px; min-height: 36px; }
+.panel h3 { padding-right: 48px; }
 
 .modal {
   position: absolute;

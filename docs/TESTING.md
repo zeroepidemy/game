@@ -33,3 +33,11 @@ Every milestone must end with all three commands green.
 | Unit tests | ✅ 24/24 (+City 6, Camera 4) |
 | Build | ✅ pass |
 | Touch smoke test (drag, pinch) | ✅ camera moves and zooms, no console errors |
+
+### 2026-12-08 — Phase 02
+| Check | Result |
+|---|---|
+| Typecheck | ✅ pass |
+| Unit tests | ✅ 29/29 (+Population 5 incl. performance budget) |
+| Build | ✅ pass |
+| Touch smoke test | ✅ commute visible (1,442 people on streets at 07:49), sprites when zoomed in, crowd dots zoomed out, building tap shows panel, no console errors |

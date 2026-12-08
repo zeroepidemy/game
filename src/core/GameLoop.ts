@@ -46,6 +46,11 @@ export class GameLoop {
     return this._speed;
   }
 
+  /** Interpolation factor [0,1) between the last two simulation ticks. */
+  get alpha(): number {
+    return this.accumulator / this.stepMs;
+  }
+
   get paused(): boolean {
     return this._speed === 0;
   }

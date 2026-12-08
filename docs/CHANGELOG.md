@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0] — 2026-12-08 — Phase 02: living city
+### Added
+- `simulation/Population` (SoA storage, routine, flow-field walking), `simulation/HealthState`, `simulation/Simulation` (headless root, clock, occupancy, district stats).
+- `rendering/AgentLayer`: pooled sprites with interpolation + aggregated crowd dots (LOD by zoom).
+- HUD clock and population counters, speed controls, district info panel.
+- Tests: population creation, commute, night at home, determinism, 5,000-agent performance budget.
+
 ## [0.1.0] — 2026-12-08 — Phase 01: visual foundation
 ### Added
 - `world/City` model (tiles, roads, districts, building lookup, doors) and `world/Pathfinding` (Dijkstra flow fields, road-preferring).
