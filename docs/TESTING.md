@@ -50,3 +50,12 @@ Every milestone must end with all three commands green.
 | Build | ✅ pass |
 | Touch flow test | ✅ tap building → "Começar a infecção aqui" → 3× speed → infected/zombie counts rise, building turns green with a zombie inside, no console errors |
 | Headless 8-day run (5,000 agents) | ✅ 1.4–2.3 ms/tick in Node |
+
+### 2026-12-08 — Phase 04
+| Check | Result |
+|---|---|
+| Typecheck | ✅ pass |
+| Unit tests | ✅ 44/44 (+Strategy 11) |
+| Build | ✅ pass |
+| Touch flow test | ✅ start outbreak, open "Evoluir", buy Saliva Contagiosa (DNA 8 → 2... then earned), open "Bairros", rotate to landscape; no console errors |
+| Headless balance (seed "dyn", 10 days) | passive player: resistance contains zombies, cure ~66% by day 10 (defeat path); scripted active player (buys evolutions, uses abilities): ~2,000 zombies by day 5, humans below 300 by day 11 |

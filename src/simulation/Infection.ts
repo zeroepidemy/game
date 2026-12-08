@@ -45,6 +45,8 @@ export class InfectionSystem {
   started = false;
   /** Temporary multiplier on zombie speed (abilities). */
   speedBoost = 1;
+  /** Temporary bonus on bite chance (abilities). */
+  biteBonus = 0;
 
   constructor(classDef: InfectionClassDef) {
     this.classDef = classDef;
@@ -183,7 +185,7 @@ export class InfectionSystem {
       if (zombies > 0) {
         for (let z = 0; z < zombies; z++) {
           // Indoors a zombie must first find someone: lower contact rate than in the street.
-          if (rng.next() >= t.biteChance * INDOOR_BITE_FACTOR) continue;
+          if (rng.next() >= (t.biteChance + this.biteBonus) * INDOOR_BITE_FACTOR) continue;
           // Pick a random occupant; retry a few times to find a biteable human.
           for (let attempt = 0; attempt < 4; attempt++) {
             const i = occList[start + Math.floor(rng.next() * (end - start))];
@@ -235,7 +237,7 @@ export class InfectionSystem {
       if (pop.location[i] !== OUTSIDE) continue;
       const h = pop.health[i];
       if (h === Health.Reanimated) {
-        if (rng.next() >= t.biteChance) continue;
+        if (rng.next() >= t.biteChance + this.biteBonus) continue;
         if (grid.size === 0) continue;
         const victim = grid.nearest(pop.x[i], pop.y[i], 0.8, pop.x, pop.y, -1, biteable);
         if (victim >= 0) {

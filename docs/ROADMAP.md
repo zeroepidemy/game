@@ -36,8 +36,14 @@ Legend: ✅ done · 🔄 in progress · ⏳ planned
 - ✅ Visualization: agent colors by state, building tints (infected/crisis/abandoned), district contamination overlay, event toasts
 - ✅ Performance: spatial grids for humans/zombies, allocation-free neighbor queries, staggered re-planning (~1.5–2.5 ms/tick for 5,000 agents in Node)
 
-## PHASE 04 — Strategy systems ⏳
-DNA/resources, evolution tree (~10), territory domination, basic resistance AI, speed controls UI.
+## PHASE 04 — Strategy systems ✅
+- ✅ Resources with real functions: DNA (evolutions), Biomassa (abilities), Consciência (unlocks evolution tiers 20/45), Domínio (territory/victory progress)
+- ✅ 12 NECROSE evolutions in 6 categories (Expansão, Mutação, Letalidade, Resistência, Especialização, Habilidades), prerequisites and tiers
+- ✅ 2 active abilities: Fúria (timed horde boost) and Novo Foco (tap a building to seed infection)
+- ✅ Headline attributes: Contágio, Severidade, Letalidade, Resistência
+- ✅ Human resistance AI: alert stages (Normalidade → Alerta sanitário → Quarentena → Força policial → Intervenção militar), hospital isolation and cure, cure research, district quarantine, barricaded shelters and evacuation, police and military units that shoot, clear buildings and can be overrun
+- ✅ Territory: per-district infection %, zombie control %, states (Estável, Surto suspeito, Surto ativo, Em colapso, Dominado) with hysteresis
+- ✅ UI: resource HUD, alert/cure meters, evolution sheet, districts sheet, ability buttons, unit sprites and shot tracers
 
 ## PHASE 05 — Playable MVP ⏳
 Victory/defeat, local save, balancing, mobile optimization, full testing.

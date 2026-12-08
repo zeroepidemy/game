@@ -3,22 +3,29 @@ import { GameLoop, type SimulationSpeed } from './GameLoop';
 import type { GameEvents } from './events';
 import { GAME_CONFIG } from '@/data/config';
 import { TEST_CITY } from '@/data/cities/testCity';
+import type { AbilityId } from '@/data/evolutions/types';
 import { Simulation } from '@/simulation/Simulation';
+import { DISTRICT_STATE_LABEL } from '@/systems/TerritorySystem';
 import { Camera } from '@/world/Camera';
 import { gridToScreen, screenToGrid } from '@/world/Isometric';
 import { Renderer } from '@/rendering/Renderer';
 import { AgentLayer } from '@/rendering/AgentLayer';
+import { UnitLayer } from '@/rendering/UnitLayer';
 import type { BuildingVisualState } from '@/rendering/BuildingView';
 import { GestureController } from '@/ui/input/GestureController';
 import { InfoPanel, row } from '@/ui/InfoPanel';
 import { Toasts } from '@/ui/Toasts';
+import { Hud } from '@/ui/Hud';
+import { EvolutionSheet } from '@/ui/EvolutionSheet';
+import { DistrictSheet } from '@/ui/DistrictSheet';
 import { button, el, fmt, pct, setText } from '@/ui/dom';
 
-export type GameFlow = 'choosing' | 'running';
+/** UI interaction mode. */
+export type GameFlow = 'choosing' | 'running' | 'targeting';
 
 /**
  * Composition root: wires simulation, loop, renderer, input and UI together.
- * Holds no gameplay rules itself.
+ * Holds no gameplay rules itself (those live in src/simulation and src/systems).
  */
 export class Game {
   readonly bus = new EventBus<GameEvents>();
@@ -28,9 +35,13 @@ export class Game {
   flow: GameFlow = 'choosing';
   private readonly renderer = new Renderer();
   private agents: AgentLayer | null = null;
+  private units: UnitLayer | null = null;
   private gestures: GestureController | null = null;
   private infoPanel: InfoPanel | null = null;
-  private toasts = new Toasts();
+  private readonly toasts = new Toasts();
+  private readonly hud = new Hud();
+  private evolutionSheet: EvolutionSheet;
+  private districtSheet: DistrictSheet;
   private selectedBuilding = -1;
   private selectedDistrict = -1;
   private prevX: Float32Array;
@@ -38,15 +49,19 @@ export class Game {
   private uiTimer = 0;
   private uiFrame = 0;
   private worldTimer = 0;
-  private hud: Record<string, HTMLElement> = {};
   private hint: HTMLElement | null = null;
   private speedButtons: HTMLButtonElement[] = [];
+  private evolveButton: HTMLButtonElement | null = null;
+  private abilityButtons = new Map<AbilityId, HTMLButtonElement>();
+  private abilityRow: HTMLElement | null = null;
 
   constructor(seed = TEST_CITY.seed) {
     this.sim = new Simulation(TEST_CITY, seed);
     this.camera = new Camera(Renderer.cityBounds(this.sim.city));
     this.prevX = new Float32Array(this.sim.pop.x);
     this.prevY = new Float32Array(this.sim.pop.y);
+    this.evolutionSheet = new EvolutionSheet(this.sim, (id) => this.buyEvolution(id));
+    this.districtSheet = new DistrictSheet(this.sim);
     this.loop = new GameLoop({
       stepMs: GAME_CONFIG.simulation.stepMs,
       maxStepsPerFrame: GAME_CONFIG.simulation.maxStepsPerFrame,
@@ -63,7 +78,9 @@ export class Game {
   async start(stage: HTMLElement, hudRoot: HTMLElement): Promise<void> {
     await this.renderer.init(stage);
     this.renderer.buildCity(this.sim.city);
-    this.agents = new AgentLayer(this.renderer.entityLayer, this.renderer.overlayLayer, this.renderer.app.renderer);
+    const pixi = this.renderer.app.renderer;
+    this.agents = new AgentLayer(this.renderer.entityLayer, this.renderer.overlayLayer, pixi);
+    this.units = new UnitLayer(this.renderer.entityLayer, this.renderer.fxLayer, pixi);
     this.buildHud(hudRoot);
 
     this.camera.setViewport(this.renderer.screenWidth, this.renderer.screenHeight);
@@ -78,9 +95,11 @@ export class Game {
       this.renderer.applyCamera(this.camera);
       const alpha = this.loop.paused ? 1 : Math.min(1, this.loop.alpha);
       this.agents?.update(this.sim.pop, this.prevX, this.prevY, alpha, this.camera);
+      this.units?.update(this.sim.resistance);
       if (this.sim.tick !== lastTick) {
         lastTick = this.sim.tick;
         this.agents?.updateCrowds(this.sim.pop, this.camera);
+        this.units?.drawShots(this.sim.resistance);
       }
       this.worldTimer += ticker.deltaMS;
       if (this.worldTimer >= 400) {
@@ -110,21 +129,59 @@ export class Game {
       return;
     }
     this.flow = 'running';
-    if (this.hint) this.hint.hidden = true;
+    this.setHint(null);
     this.infoPanel?.refresh();
+  }
+
+  private buyEvolution(id: string): void {
+    if (!this.sim.buyEvolution(id)) this.toasts.show('Ainda não é possível adquirir essa evolução.', 'danger', 2500);
+    this.refreshAbilityButtons();
+  }
+
+  private useAbility(id: AbilityId): void {
+    const check = this.sim.abilities.check(this.sim, id);
+    if (!check.ok) {
+      this.toasts.show(check.reason ?? 'Indisponível', 'danger', 2500);
+      return;
+    }
+    const def = this.sim.abilities.defs[id];
+    if (def.targeted) {
+      this.flow = 'targeting';
+      this.setHint(`${def.name}: toque no prédio alvo (toque fora para cancelar)`);
+      return;
+    }
+    this.sim.useAbility(id);
+  }
+
+  private setHint(text: string | null): void {
+    if (!this.hint) return;
+    this.hint.hidden = text === null;
+    if (text) this.hint.textContent = text;
   }
 
   private wireSimEvents(): void {
     const b = this.sim.bus;
     const city = this.sim.city;
-    b.on('infection:seeded', ({ building }) =>
-      this.toasts.show(`Paciente zero em ${city.buildings[building].name}. A NECROSE começou.`),
-    );
+    b.on('infection:seeded', ({ building }) => this.toasts.show(`Infecção iniciada em ${city.buildings[building].name}.`));
     b.on('infection:firstSymptoms', () => this.toasts.show('Primeiros sintomas: febre e confusão se espalham.', 'human'));
     b.on('infection:firstZombie', () => this.toasts.show('O primeiro morto se levantou!', 'danger'));
-    b.on('building:barricadeBroken', ({ building }) =>
-      this.toasts.show(`Barricada rompida: ${city.buildings[building].name}`, 'danger'),
-    );
+    b.on('building:barricadeBroken', ({ building }) => this.toasts.show(`Barricada rompida: ${city.buildings[building].name}`));
+    b.on('resistance:stage', ({ name, stage }) => {
+      const detail = [
+        '',
+        'Hospitais começam a isolar doentes e pesquisar a cura.',
+        'Bairros com surto entram em quarentena; abrigos são barricados.',
+        'A polícia foi às ruas.',
+        'O exército entrou na cidade.',
+      ][stage];
+      this.toasts.show(`${name}: ${detail}`, 'human', 6000);
+    });
+    b.on('territory:changed', ({ district, to, worse }) => {
+      if (to === 'stable' || to === 'suspected') return;
+      const name = city.districts[district].name;
+      this.toasts.show(`${name}: ${DISTRICT_STATE_LABEL[to]}`, worse ? 'infection' : 'human');
+    });
+    b.on('ability:used', ({ ability }) => this.toasts.show(`${this.sim.abilities.defs[ability]?.name ?? ability} ativada!`));
   }
 
   private recenter(): void {
@@ -140,6 +197,14 @@ export class Game {
   private handleTap(sx: number, sy: number): void {
     const w = this.camera.screenToWorld({ x: sx, y: sy });
     const building = this.renderer.pickBuilding(w.x, w.y);
+    if (this.flow === 'targeting') {
+      this.flow = 'running';
+      this.setHint(null);
+      if (building >= 0 && !this.sim.useAbility('newFocus', building)) {
+        this.toasts.show('Ninguém para infectar nesse prédio.', 'danger', 2500);
+      }
+      return;
+    }
     if (building >= 0) {
       this.selectBuilding(building);
       return;
@@ -165,19 +230,21 @@ export class Game {
     this.infoPanel?.show(() => {
       const nodes = [
         el('h3', '', b.name),
-        row('Tipo', b.def.label),
-        row('Bairro', sim.city.districts[b.district].name),
-        row('Pessoas dentro', fmt(sim.bHumans[id])),
+        row('Tipo', `${b.def.label} · ${sim.city.districts[b.district].name}`),
+        row('Pessoas dentro', fmt(sim.bHumans[id]), 'v human'),
       ];
-      if (this.flow === 'running') {
-        nodes.push(row('Doentes visíveis', fmt(sim.bSymptomatic[id]), 'v warn'));
-        nodes.push(row('Zumbis dentro', fmt(sim.bZombies[id]), 'v zombie'));
-        if (sim.barricade[id] > 0) nodes.push(row('Barricada', fmt(sim.barricade[id])));
-      } else {
+      if (this.flow === 'choosing') {
         const start = button('Começar a infecção aqui', 'primary', () => this.startOutbreak(id));
         start.style.width = '100%';
         start.style.marginTop = '8px';
         nodes.push(start);
+        return nodes;
+      }
+      nodes.push(row('Doentes visíveis', fmt(sim.bSymptomatic[id]), 'v warn'));
+      nodes.push(row('Zumbis dentro', fmt(sim.bZombies[id]), 'v zombie'));
+      if (sim.barricade[id] > 0) nodes.push(row('Barricada', fmt(sim.barricade[id])));
+      if (b.def.medical) {
+        nodes.push(row('Leitos ocupados', `${fmt(sim.resistance.isolated[id])} / ${fmt(sim.resistance.beds[id])}`));
       }
       return nodes;
     });
@@ -186,24 +253,19 @@ export class Game {
   private selectDistrict(id: number): void {
     this.clearSelection();
     this.selectedDistrict = id;
-    const d = this.sim.city.districts[id];
+    const sim = this.sim;
+    const d = sim.city.districts[id];
     this.infoPanel?.show(() => {
-      const s = this.sim.districtStats[id];
+      const s = sim.districtStats[id];
       return [
-        el('h3', '', d.name),
-        row('Moradores', fmt(s.residents)),
+        el('h3', '', `${d.name} · ${DISTRICT_STATE_LABEL[sim.territory.states[id]]}`),
         row('Humanos presentes', fmt(s.humans), 'v human'),
         row('Infectados', fmt(s.carriers), 'v warn'),
         row('Zumbis', fmt(s.zombies), 'v zombie'),
-        row('Contaminação', pct(this.districtInfection(id))),
+        row('Contaminação', pct(sim.territory.infection[id])),
+        row('Controle zumbi', pct(sim.territory.control[id]), 'v zombie'),
       ];
     });
-  }
-
-  /** Share of a district's residents affected (carriers, zombies, dead). */
-  private districtInfection(id: number): number {
-    const s = this.sim.districtStats[id];
-    return s.residents > 0 ? Math.min(1, (s.carriers + s.zombies + s.dead) / s.residents) : 0;
   }
 
   private refreshWorldVisuals(): void {
@@ -211,45 +273,36 @@ export class Game {
     for (const view of this.renderer.buildingViews) {
       const id = view.building.id;
       let state: BuildingVisualState = 'normal';
-      const d = sim.districtStats[view.building.district];
+      const dominated = sim.territory.states[view.building.district] === 'dominated';
       if (sim.bZombies[id] > 0) state = 'infected';
+      else if (dominated && sim.bHumans[id] === 0) state = 'abandoned';
       else if (sim.barricade[id] > 0 || sim.bSymptomatic[id] > 0) state = 'crisis';
-      else if (sim.bHumans[id] === 0 && d.residents > 0 && d.humans / d.residents < 0.2) state = 'abandoned';
+      else if (sim.bHumans[id] === 0 && sim.territory.control[view.building.district] > 0.5) state = 'damaged';
       view.setVisualState(state);
       view.setBarricaded(sim.barricade[id] > 0);
     }
     const overlay = this.renderer.districtOverlay;
     if (overlay) {
       for (let id = 0; id < sim.city.districts.length; id++) {
-        overlay.setDistrict(id, this.districtInfection(id), false, id === this.selectedDistrict);
+        overlay.setDistrict(id, sim.territory.infection[id], sim.territory.states[id] === 'dominated', id === this.selectedDistrict);
       }
     }
   }
 
   private buildHud(root: HTMLElement): void {
     root.replaceChildren();
-    const top = el('div', 'bar top');
-    const r1 = el('div', 'top-row');
-    this.hud.clock = el('span', '');
-    this.hud.fps = el('span', 'muted');
-    r1.append(el('span', 'title', GAME_CONFIG.title.toUpperCase()), this.hud.clock, el('span', 'grow'), this.hud.fps);
-    const stats = el('div', 'stats');
-    const stat = (key: string, label: string, cls: string): void => {
-      const s = el('div', 'stat');
-      this.hud[key] = el('span', `v ${cls}`);
-      s.append(el('span', 'k', label), this.hud[key]);
-      stats.append(s);
-    };
-    stat('humans', 'Humanos', 'human');
-    stat('carriers', 'Infectados', 'warn');
-    stat('zombies', 'Zumbis', 'zombie');
-    stat('dead', 'Mortos', '');
-    top.append(r1, stats);
-
     this.hint = el('div', 'hint', 'Toque em um prédio para escolher o paciente zero');
 
     const bottom = el('div', 'bottom');
     this.infoPanel = new InfoPanel(() => this.clearSelection());
+    this.abilityRow = el('div', 'controls');
+    for (const id of ['frenzy', 'newFocus'] as AbilityId[]) {
+      const def = this.sim.abilities.defs[id];
+      const b = button(`${def.name} · ${def.biomassCost}`, 'small', () => this.useAbility(id));
+      b.hidden = true;
+      this.abilityButtons.set(id, b);
+      this.abilityRow.append(b);
+    }
     const controls = el('div', 'controls');
     const seg = el('div', 'seg');
     this.speedButtons = (['II', '1x', '2x', '3x'] as const).map((label, i) => {
@@ -258,24 +311,39 @@ export class Game {
       seg.append(b);
       return b;
     });
-    controls.append(seg, el('span', 'grow'), button('Centralizar', 'small', () => this.recenter()));
-    bottom.append(this.infoPanel.root, controls);
-    root.append(top, this.hint, el('div', 'spacer'), bottom, this.toasts.root);
+    this.evolveButton = button('Evoluir', 'primary', () => this.evolutionSheet.show());
+    const districts = button('Bairros', '', () => this.districtSheet.show());
+    const center = button('⌖', '', () => this.recenter());
+    center.setAttribute('aria-label', 'Centralizar câmera');
+    controls.append(seg, this.evolveButton, districts);
+    this.abilityRow.append(el('span', 'grow'), center);
+    bottom.append(this.infoPanel.root, this.abilityRow, controls);
+    root.append(this.hud.root, this.hint, el('div', 'spacer'), bottom, this.toasts.root, this.evolutionSheet.root, this.districtSheet.root);
     this.setSpeed(1);
   }
 
+  private refreshAbilityButtons(): void {
+    const unlocked = this.sim.evolutions.unlockedAbilities();
+    for (const [id, b] of this.abilityButtons) {
+      b.hidden = !unlocked.includes(id);
+      if (!b.hidden) {
+        const check = this.sim.abilities.check(this.sim, id);
+        b.disabled = !check.ok;
+        const def = this.sim.abilities.defs[id];
+        setText(b, check.ok ? `${def.name} · ${def.biomassCost}` : `${def.name} · ${check.reason}`);
+      }
+    }
+  }
+
   private refreshHud(fps: number): void {
-    const sim = this.sim;
-    const m = sim.minuteOfDay;
-    const hh = String(Math.floor(m / 60)).padStart(2, '0');
-    const mm = String(m % 60).padStart(2, '0');
-    setText(this.hud.clock, `Dia ${sim.day} · ${hh}:${mm}`);
-    setText(this.hud.fps, `${Math.round(fps)} fps`);
-    setText(this.hud.humans, fmt(sim.totalHumans()));
-    setText(this.hud.carriers, fmt(sim.totalCarriers()));
-    setText(this.hud.zombies, fmt(sim.totalZombies()));
-    setText(this.hud.dead, fmt(sim.totalDead()));
-    // Panel content is rebuilt at 1 Hz so buttons inside stay tappable.
-    if (++this.uiFrame % 4 === 0) this.infoPanel?.refresh();
+    this.hud.update(this.sim, fps);
+    if (this.evolveButton) setText(this.evolveButton, `Evoluir · ${Math.floor(this.sim.resources.r.dna)}`);
+    this.refreshAbilityButtons();
+    // Panels are rebuilt at 1 Hz so buttons inside stay tappable.
+    if (++this.uiFrame % 4 === 0) {
+      this.infoPanel?.refresh();
+      if (this.districtSheet.visible) this.districtSheet.render();
+    }
+    if (this.uiFrame % 8 === 0 && this.evolutionSheet.visible) this.evolutionSheet.render();
   }
 }

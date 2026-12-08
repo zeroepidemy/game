@@ -1,3 +1,5 @@
+import type { DistrictState } from '@/systems/TerritorySystem';
+
 /** Events emitted by the headless simulation (consumed by UI/notifications). */
 export interface SimEvents {
   [key: string]: unknown;
@@ -5,4 +7,12 @@ export interface SimEvents {
   'infection:firstSymptoms': { agent: number };
   'infection:firstZombie': { agent: number };
   'building:barricadeBroken': { building: number };
+  'resistance:stage': { stage: number; name: string };
+  'resistance:deployed': { type: 'police' | 'military'; count: number };
+  'resistance:unitLost': { type: 'police' | 'military' };
+  'resistance:kill': { type: 'police' | 'military' };
+  'territory:changed': { district: number; from: DistrictState; to: DistrictState; worse: boolean };
+  'evolution:acquired': { id: string };
+  'ability:used': { ability: string; target: number };
+  'game:over': { victory: boolean; reason: string };
 }

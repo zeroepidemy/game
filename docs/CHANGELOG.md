@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.0] — 2026-12-08 — Phase 04: strategy systems
+### Added
+- `data/balance.ts` (resources, resistance, territory, outcome config), `data/evolutions/` (12 evolutions, 2 abilities).
+- `simulation/HumanResistance` (alert, hospitals, cure, quarantine, shelters, evacuation, police/military units).
+- `systems/` ResourceSystem, EvolutionSystem, AbilitySystem, TerritorySystem, InfectionProfile, OutcomeSystem.
+- UI: `ui/Hud`, `ui/EvolutionSheet`, `ui/DistrictSheet`, `ui/Sheet`; `rendering/UnitLayer`.
+- Tests: evolutions, resources, abilities, resistance escalation, hospital isolation, police shooting, territory domination.
+
 ## [0.3.0] — 2026-12-08 — Phase 03: NECROSE
 ### Added
 - `data/infections/` (InfectionClassDef, NECROSE traits), `simulation/Infection` (lifecycle, indoor/outdoor transmission, bites, civilian defense), `simulation/ZombieSimulation`, `simulation/SpatialGrid`.

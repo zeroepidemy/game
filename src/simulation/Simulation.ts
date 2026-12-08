@@ -11,6 +11,14 @@ import { InfectionSystem } from './Infection';
 import { SpatialGrid } from './SpatialGrid';
 import { updateZombies } from './ZombieSimulation';
 import type { SimEvents } from './events';
+import { HumanResistance } from './HumanResistance';
+import { TerritorySystem } from '@/systems/TerritorySystem';
+import { ResourceSystem } from '@/systems/ResourceSystem';
+import { EvolutionSystem } from '@/systems/EvolutionSystem';
+import { AbilitySystem } from '@/systems/AbilitySystem';
+import { evaluateOutcome, type Outcome } from '@/systems/OutcomeSystem';
+import { NECROSE_ABILITIES, NECROSE_EVOLUTIONS } from '@/data/evolutions/necrose';
+import type { AbilityId } from '@/data/evolutions/types';
 
 export interface DistrictStats {
   /** Alive humans currently in the district (any human state). */
@@ -43,11 +51,18 @@ export class Simulation {
   readonly rng: Random;
   readonly bus = new EventBus<SimEvents>();
   readonly infection: InfectionSystem;
+  readonly resistance: HumanResistance;
+  readonly territory: TerritorySystem;
+  readonly resources: ResourceSystem;
+  readonly evolutions: EvolutionSystem;
+  readonly abilities: AbilitySystem;
   /** Outdoor living humans (rebuilt each tick). */
   readonly humanGrid: SpatialGrid;
   /** Outdoor zombies (rebuilt each tick). */
   readonly zombieGrid: SpatialGrid;
   tick = 0;
+  /** Set once the game is decided; the simulation keeps running for visuals. */
+  outcome: Outcome | null = null;
 
   // Per-building aggregates, rebuilt each tick.
   readonly occupancy: Int32Array;
@@ -82,7 +97,33 @@ export class Simulation {
     this.districtStats = this.city.districts.map(() => emptyStats());
     this.buildingDistrict = Uint8Array.from(this.city.buildings.map((b) => b.district));
     for (let i = 0; i < this.pop.count; i++) this.districtStats[this.city.buildings[this.pop.home[i]].district].residents++;
+    this.resistance = new HumanResistance(this);
+    this.territory = new TerritorySystem(this.city.districts.length);
+    this.resources = new ResourceSystem();
+    this.evolutions = new EvolutionSystem(NECROSE_EVOLUTIONS, this.infection);
+    this.abilities = new AbilitySystem(NECROSE_ABILITIES);
+    this.bus.on('territory:changed', ({ to, worse }) => this.resources.onDistrictState(to, worse));
+    this.bus.on('infection:firstZombie', () => this.resistance.raiseAlert(this, 8));
     this.computeAggregates();
+  }
+
+  /** Buy an evolution with DNA. Returns false (and changes nothing) if not allowed. */
+  buyEvolution(id: string): boolean {
+    const r = this.resources.r;
+    const check = this.evolutions.check(id, r.dna, r.consciousness);
+    if (!check.ok) return false;
+    const def = this.evolutions.get(id)!;
+    this.resources.spendDna(def.cost);
+    const hpDelta = this.evolutions.acquire(id);
+    if (hpDelta > 0) {
+      for (let i = 0; i < this.pop.count; i++) if (this.pop.health[i] === Health.Reanimated) this.pop.hp[i] += hpDelta;
+    }
+    this.emit('evolution:acquired', { id });
+    return true;
+  }
+
+  useAbility(id: AbilityId, target = -1): boolean {
+    return this.abilities.use(this, id, target);
   }
 
   emit<K extends keyof SimEvents>(type: K, payload: SimEvents[K]): void {
@@ -139,6 +180,14 @@ export class Simulation {
       this.updatePanic();
       this.infection.transmitIndoor(this);
       this.infection.transmitOutdoor(this);
+      this.resistance.update(this);
+      this.abilities.update(this);
+      if (this.tick % 10 === 0) this.territory.update(this);
+      this.resources.update(this);
+      if (!this.outcome && this.tick % 10 === 0) {
+        this.outcome = evaluateOutcome(this);
+        if (this.outcome) this.emit('game:over', { victory: this.outcome.victory, reason: this.outcome.reason });
+      }
       const z = this.totalZombies();
       if (z > this.infection.totals.peakZombies) this.infection.totals.peakZombies = z;
     }
@@ -150,9 +199,10 @@ export class Simulation {
    */
   humanOverride(i: number): number {
     const pop = this.pop;
-    const h = pop.health[i];
-    if (h === Health.Symptomatic) return pop.home[i];
-    if (pop.panic[i] > 0.3) return this.safePlace(i);
+    const crisis = this.resistance.override(this, i);
+    if (pop.panic[i] > 0.3) return crisis !== NONE && this.bZombies[crisis] === 0 ? crisis : this.safePlace(i);
+    if (crisis !== NONE) return crisis;
+    if (pop.health[i] === Health.Symptomatic) return pop.home[i];
     return NONE;
   }
 

@@ -20,6 +20,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 html, body {
   margin: 0;
@@ -101,7 +102,7 @@ html, body {
 .btn:disabled { opacity: 0.45; }
 .btn.small { min-height: 36px; font-size: 13px; }
 .seg { display: flex; gap: 2px; background: #11161c; border-radius: 12px; padding: 2px; }
-.seg .btn { border: none; min-width: 44px; padding: 0 8px; }
+.seg .btn { border: none; min-width: 42px; padding: 0 6px; }
 
 .panel {
   background: var(--panel);
@@ -204,7 +205,8 @@ html, body {
 .report .v { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
 
 @media (orientation: landscape) and (max-height: 500px) {
-  .panel { max-height: 55vh; }
+  .panel { max-height: 48vh; width: min(440px, 55vw); align-self: flex-end; }
+  .bottom .controls { justify-content: flex-start; }
   .stats { grid-template-columns: repeat(8, minmax(0, 1fr)); }
   .toasts { top: calc(70px + var(--safe-top)); }
 }
