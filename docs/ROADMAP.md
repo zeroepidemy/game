@@ -2,13 +2,13 @@
 
 Legend: ✅ done · 🔄 in progress · ⏳ planned
 
-## PHASE 00 — Environment and repository foundation ✅ (local) / ⏳ (GitHub)
+## PHASE 00 — Environment and repository foundation ✅
 - ✅ Environment inspection (Node 22, npm 10, git 2.43, gh authenticated)
 - ✅ TypeScript + Vite + PixiJS project, mobile viewport + safe areas
 - ✅ Core: EventBus, fixed-timestep GameLoop, GameState, seeded Random, iso math
 - ✅ Vitest setup, 14 unit tests passing
 - ✅ CLAUDE.md and docs
-- ⏳ GitHub repository (awaiting product owner's name/visibility choice)
+- ✅ GitHub repository `zeroepidemy/Game` (public) + Pages deploy workflow (early, so every milestone is testable on a phone)
 
 ## PHASE 01 — Visual foundation ⏳
 Application shell, isometric renderer, handcrafted test city, camera drag,

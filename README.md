@@ -27,10 +27,15 @@ npm run preview    # serve the production build locally
 ```
 
 ## Deployment (GitHub Pages)
-Planned for Phase 06. The build is a static site. Vite's `base` comes from
-the `BASE_PATH` environment variable (default `./`). For a project site at
-`https://<user>.github.io/<repo>/`, build with `BASE_PATH=/<repo>/`.
-The GitHub Actions workflow will be added once the repository exists.
+Repository: https://github.com/zeroepidemy/Game
+Live build: https://zeroepidemy.github.io/Game/
+
+Every push to `main` runs `.github/workflows/deploy.yml`: install, typecheck,
+tests, build, then deploy `dist/` to GitHub Pages. Pull requests run the same
+checks without deploying. Vite's `base` comes from the `BASE_PATH` environment
+variable (default `./`); the workflow sets it from the Pages configuration, so
+the repository name is never hardcoded. Pages source must be "GitHub Actions"
+(Settings → Pages).
 
 ## Documentation
 - `docs/GDD.md` — game design

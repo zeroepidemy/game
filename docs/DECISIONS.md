@@ -12,6 +12,7 @@ the product owner's authorization.
 | D-005 | 2026-12-08 | Stack: TypeScript, Vite, PixiJS, HTML5/CSS. No game engines. No backend. | Approved |
 | D-006 | 2026-12-08 | Hosting: GitHub Pages via GitHub Actions. | Approved |
 | D-007 | 2026-12-08 | Cities: handcrafted test city for MVP; seed-based procedural generation later. | Approved |
+| D-009 | 2026-12-08 | Official repository: `zeroepidemy/Game` (public, organization). | Approved |
 | D-008 | 2026-12-08 | First infection class NECROSE only; architecture open to FUNGUS, PARASITE, MUTATION, SHADOW. | Approved |
 
 ## Technical decisions (made by Claude within the approved vision)
@@ -44,3 +45,8 @@ the world is Pixi. DOM node count stays low by design.
 
 ### T-007 Minimal dependencies
 Runtime: `pixi.js` only. Dev: `typescript`, `vite`, `vitest`, `@types/node`.
+
+### T-008 Pages deploy from Phase 00
+The deploy workflow was added early (planned for Phase 06) so each milestone
+can be tried on a real Android phone. Base path comes from
+`actions/configure-pages` (`/Game/`, case-sensitive).

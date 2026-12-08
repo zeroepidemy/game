@@ -8,6 +8,7 @@
 - `utils/Random` seeded PRNG, `world/Isometric` projection helpers.
 - `rendering/Renderer` PixiJS bootstrap with isometric test grid; DOM `Hud` with version, renderer and FPS.
 - Unit tests for EventBus, GameLoop, Random, Isometric.
+- GitHub Actions workflow: checks on PRs, build + deploy to GitHub Pages on `main`.
 - CLAUDE.md, README and docs (GDD, architecture, roadmap, decisions, testing).
 ### Changed
 - Game renamed from "ZERO DAY" to "Marco Zero".
