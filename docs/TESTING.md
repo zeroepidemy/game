@@ -1,0 +1,22 @@
+# Testing
+
+## Procedures
+- `npm run typecheck` — strict TypeScript, no emit.
+- `npm test` — Vitest unit tests (node env) in `tests/`.
+- `npm run build` — typecheck + production bundle.
+- Browser smoke test: `npm run build && npm run preview`, open on desktop
+  and on an Android phone (LAN URL). Check: canvas fills screen, HUD below
+  the notch/status bar, no page scroll or browser zoom on pinch, FPS shown.
+
+Every milestone must end with all three commands green.
+
+## Results
+
+### 2026-12-08 — Phase 00
+| Check | Result |
+|---|---|
+| Typecheck | ✅ pass |
+| Unit tests | ✅ 14/14 pass (EventBus 3, GameLoop 4, Random 5, Isometric 2) |
+| Production build | ✅ pass (main chunk ~248 kB, ~77 kB gzip) |
+| Headless Chrome smoke test (390×844, SwiftShader WebGL) | ✅ canvas renders isometric grid, HUD shows "MARCO ZERO v0.0.1 · webgl", no startup errors |
+| Real Android device | ⏳ not yet (needs deployment or LAN access) |

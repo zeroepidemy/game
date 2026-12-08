@@ -1,0 +1,46 @@
+# Decisions
+
+Approved technical and design decisions. Changing any "Approved" item requires
+the product owner's authorization.
+
+| # | Date | Decision | Status |
+|---|------|----------|--------|
+| D-001 | 2026-12-08 | Game name is **Marco Zero** (renamed from "ZERO DAY" by the product owner). | Approved |
+| D-002 | 2026-12-08 | Visual: semi-realistic stylized, isometric 2.5D, progressive urban decay. | Approved |
+| D-003 | 2026-12-08 | Gameplay: hybrid infection evolution + living urban simulation + territory domination + human AI resistance. | Approved |
+| D-004 | 2026-12-08 | Platform: mobile web first (Android browsers), desktop for debugging. Future PWA + Capacitor. | Approved |
+| D-005 | 2026-12-08 | Stack: TypeScript, Vite, PixiJS, HTML5/CSS. No game engines. No backend. | Approved |
+| D-006 | 2026-12-08 | Hosting: GitHub Pages via GitHub Actions. | Approved |
+| D-007 | 2026-12-08 | Cities: handcrafted test city for MVP; seed-based procedural generation later. | Approved |
+| D-008 | 2026-12-08 | First infection class NECROSE only; architecture open to FUNGUS, PARASITE, MUTATION, SHADOW. | Approved |
+
+## Technical decisions (made by Claude within the approved vision)
+
+### T-001 PixiJS v8
+Latest major. Renderer preference `webgl`; PixiJS v8 auto-falls back
+(WebGPU/Canvas renderers are bundled as lazy chunks). Resolution capped at 2×
+and antialias off to protect low-end phone GPUs.
+
+### T-002 Fixed-timestep simulation (100 ms)
+10 ticks/s simulated, decoupled from frame rate. Speed (pause/1×/2×/3×)
+multiplies simulated time, not step size, keeping results deterministic.
+Max 8 steps per frame prevents a "spiral of death" on slow devices.
+
+### T-003 Seeded PRNG (mulberry32 + FNV-1a string hashing)
+All gameplay randomness goes through `Random` so seeds reproduce outbreaks,
+and its state is serializable for save games.
+
+### T-004 Vitest in node environment
+Simulation is pure TypeScript, so tests run without a browser/DOM. Rendering
+is verified by build + manual/automated browser smoke checks.
+
+### T-005 Configurable base path
+`vite.config.ts` reads `BASE_PATH` (default `./`), so the same code works
+locally and on any GitHub Pages repo name without hardcoding it.
+
+### T-006 DOM HUD over Pixi world
+The HUD is a small DOM overlay (crisp text, accessible, native touch),
+the world is Pixi. DOM node count stays low by design.
+
+### T-007 Minimal dependencies
+Runtime: `pixi.js` only. Dev: `typescript`, `vite`, `vitest`, `@types/node`.
