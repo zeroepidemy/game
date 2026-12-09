@@ -17,6 +17,8 @@ import { ResourceSystem } from '@/systems/ResourceSystem';
 import { EvolutionSystem } from '@/systems/EvolutionSystem';
 import { AbilitySystem } from '@/systems/AbilitySystem';
 import { evaluateOutcome, type Outcome } from '@/systems/OutcomeSystem';
+import { BubbleSystem } from '@/systems/BubbleSystem';
+import { ObjectiveSystem } from '@/systems/ObjectiveSystem';
 import { NECROSE_ABILITIES, NECROSE_EVOLUTIONS } from '@/data/evolutions/necrose';
 import type { AbilityId } from '@/data/evolutions/types';
 
@@ -56,6 +58,8 @@ export class Simulation {
   readonly resources: ResourceSystem;
   readonly evolutions: EvolutionSystem;
   readonly abilities: AbilitySystem;
+  readonly bubbles: BubbleSystem;
+  readonly objectives = new ObjectiveSystem();
   /** Outdoor living humans (rebuilt each tick). */
   readonly humanGrid: SpatialGrid;
   /** Outdoor zombies (rebuilt each tick). */
@@ -102,7 +106,20 @@ export class Simulation {
     this.resources = new ResourceSystem();
     this.evolutions = new EvolutionSystem(NECROSE_EVOLUTIONS, this.infection);
     this.abilities = new AbilitySystem(NECROSE_ABILITIES);
-    this.bus.on('territory:changed', ({ to, worse }) => this.resources.onDistrictState(to, worse));
+    this.bubbles = new BubbleSystem(nb);
+    this.bus.on('territory:changed', ({ district, to, firstTime }) => {
+      // Rewards only the first time a district reaches a level (no farming from flapping states).
+      if (!firstTime) return;
+      this.resources.onDistrictState(to, true);
+      this.bubbles.onDistrictWorse(this, district, to);
+    });
+    this.bus.on('building:barricadeBroken', ({ building }) => {
+      this.objectives.stats.barricadesBroken++;
+      this.bubbles.onBarricadeBroken(this, building);
+    });
+    this.bus.on('ability:used', ({ ability }) => {
+      if (ability === 'rally') this.objectives.stats.rallies++;
+    });
     this.bus.on('infection:firstZombie', () => this.resistance.raiseAlert(this, 8));
     this.computeAggregates();
   }
@@ -112,8 +129,7 @@ export class Simulation {
     const r = this.resources.r;
     const check = this.evolutions.check(id, r.dna, r.consciousness);
     if (!check.ok) return false;
-    const def = this.evolutions.get(id)!;
-    this.resources.spendDna(def.cost);
+    this.resources.spendDna(this.evolutions.cost(id));
     const hpDelta = this.evolutions.acquire(id);
     if (hpDelta > 0) {
       for (let i = 0; i < this.pop.count; i++) if (this.pop.health[i] === Health.Reanimated) this.pop.hp[i] += hpDelta;
@@ -124,6 +140,11 @@ export class Simulation {
 
   useAbility(id: AbilityId, target = -1): boolean {
     return this.abilities.use(this, id, target);
+  }
+
+  /** Player tapped a bubble. */
+  collectBubble(id: number): boolean {
+    return this.bubbles.collect(this, id) !== null;
   }
 
   emit<K extends keyof SimEvents>(type: K, payload: SimEvents[K]): void {
@@ -184,6 +205,8 @@ export class Simulation {
       this.abilities.update(this);
       if (this.tick % 10 === 0) this.territory.update(this);
       this.resources.update(this);
+      this.bubbles.update(this);
+      this.objectives.update(this);
       if (!this.outcome && this.tick % 10 === 0) {
         this.outcome = evaluateOutcome(this);
         if (this.outcome) this.emit('game:over', { victory: this.outcome.victory, reason: this.outcome.reason });

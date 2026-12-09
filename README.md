@@ -3,15 +3,17 @@
 Mobile-first isometric zombie-infection strategy game for the browser.
 Evolve the NECROSE infection, watch a living city react, and dominate every district.
 
-> Status: **v0.6.0 — living city** (bigger zoned city, traffic, day/night). Play it at
+> Status: **v0.7.0 — challenge** (bubbles, horde command, objectives, harder cure) on the v0.6 living city. Play it at
 > https://zeroepidemy.github.io/game/
 
 ## How to play
 1. Tap a building to choose patient zero and start the outbreak.
 2. The city reacts: alert levels, hospitals researching a cure, quarantine,
    shelters, police and finally the military.
-3. Spend DNA on evolutions (🧬 Evoluir) and biomass on abilities (frenzy, new focus).
-4. Win by dominating the city; lose if the cure reaches 100% or the infection
+3. Pop 🧬 bubbles for DNA and 🧪 bubbles over hospitals to sabotage the cure; they vanish fast.
+4. Spend DNA on evolutions (prices rise with each one; some are exclusive) and biomass on abilities
+   (Chamado sends the horde at a building; Fúria; Novo Foco). Zombies are stronger at night.
+5. Follow the 🎯 objectives for extra DNA. Win by dominating the city; lose if the cure reaches 100% or the infection
    is eradicated. Progress autosaves locally (Continue on the start screen).
 
 ## Requirements

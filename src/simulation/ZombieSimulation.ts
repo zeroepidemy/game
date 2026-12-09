@@ -2,6 +2,7 @@ import { Health, isHuman } from './HealthState';
 import { NONE, OUTSIDE, stepTowardsBuilding } from './Population';
 import type { Simulation } from './Simulation';
 import { DX, DY } from '@/world/Pathfinding';
+import { RALLY_CONFIG } from '@/data/challenge';
 
 /**
  * Basic zombie behaviour:
@@ -16,7 +17,9 @@ export function updateZombies(sim: Simulation): void {
   const city = sim.city;
   const t = sim.infection.traits;
   const speed = t.zombieSpeed * sim.infection.speedBoost;
+  const sense = t.zombieSense + sim.infection.senseBonus;
   const grid = sim.humanGrid;
+  const abilities = sim.abilities;
 
   for (let i = 0; i < pop.count; i++) {
     if (pop.health[i] !== Health.Reanimated) continue;
@@ -29,13 +32,15 @@ export function updateZombies(sim: Simulation): void {
 
     const xi = pop.x[i];
     const yi = pop.y[i];
+    // Horde command: march to the target, only snapping at prey right next to them.
+    const rallied = abilities.isRallied(sim, i);
 
     // 1) Chase nearest outdoor human within sense radius. The search runs every
     //    3rd tick per zombie (staggered); in between the current prey is kept.
     let prey = pop.target[i];
     if (prey !== NONE && (pop.location[prey] !== OUTSIDE || !isHuman(pop.health[prey]))) prey = NONE;
     if (grid.size === 0) prey = NONE;
-    else if (prey === NONE || (sim.tick + i) % 3 === 0) prey = grid.nearest(xi, yi, t.zombieSense, pop.x, pop.y);
+    else if (prey === NONE || (sim.tick + i) % 3 === 0) prey = grid.nearest(xi, yi, rallied ? 1.5 : sense, pop.x, pop.y);
     if (prey >= 0) {
       pop.target[i] = prey;
       moveDirect(sim, i, pop.x[prey], pop.y[prey], speed);
@@ -44,8 +49,8 @@ export function updateZombies(sim: Simulation): void {
     pop.target[i] = NONE;
 
     // 2) Head to a building with people inside.
-    let dest = pop.dest[i];
-    if (dest !== NONE && sim.bHumans[dest] === 0) dest = NONE;
+    let dest = rallied ? abilities.rallyTarget : pop.dest[i];
+    if (dest !== NONE && sim.bHumans[dest] === 0 && !rallied) dest = NONE;
     if (dest === NONE && (sim.tick + i) % 15 === 0 && sim.rng.next() < t.hordeIntelligence) {
       dest = pickTargetBuilding(sim, xi, yi);
     }
@@ -55,9 +60,10 @@ export function updateZombies(sim: Simulation): void {
       const atDoor = Math.floor(xi) === b.doorX && Math.floor(yi) === b.doorY;
       if (atDoor || stepTowardsBuilding(pop, city, i, dest, speed)) {
         if (sim.barricade[dest] > 0) {
-          sim.barricade[dest] = Math.max(0, sim.barricade[dest] - t.barricadeDamage);
+          const dmg = t.barricadeDamage * (rallied ? RALLY_CONFIG.barricadeMul : 1);
+          sim.barricade[dest] = Math.max(0, sim.barricade[dest] - dmg);
           if (sim.barricade[dest] === 0) sim.emit('building:barricadeBroken', { building: dest });
-        } else {
+        } else if (sim.bHumans[dest] > 0 || !rallied) {
           pop.enterBuilding(i, b);
         }
       }

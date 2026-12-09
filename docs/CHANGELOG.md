@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.7.0] — 2026-12-09 — Phase 08: challenge and agency
+### Added
+- Escalating evolution prices (+40% per owned evolution), exclusive evolution pairs, cure boost from aggressive mutations.
+- Cure milestones at 25/50/75% with human countermeasures (`data/challenge.ts`).
+- `systems/BubbleSystem`: tap-to-collect DNA bubbles and research-sabotage bubbles (`rendering/BubbleLayer`).
+- Innate ability **Chamado** (horde command) with targeting; rallied zombies ignore distant prey and break barricades 2× faster.
+- Night cycle effects on zombies; HUD night indicator.
+- `systems/ObjectiveSystem` + `data/objectives.ts`: 12 sequential objectives with DNA rewards, shown under the HUD.
+- "Como jogar" steps on the start screen.
+- Balance bots (`tests/balance/bots.ts`): passive, naive and skilled players.
+### Changed
+- NECROSE base contagion lowered (indoor 0.0016→0.0011, outdoor 0.0004→0.0003); alert reacts faster to visible sickness.
+- Passive DNA income reduced; district rewards paid once per level (no farming from flapping states); district toasts only on first escalation.
+- Victory survivor threshold 2% → 3%.
+- Save format v2 (bubbles, objectives, rally, cure milestones, territory peaks).
+
 ## [0.6.0] — 2026-12-09 — Phase 07: living city (visual release)
 ### Added
 - New main city **Porto Esperança** (`data/cities/portoEsperanca.ts`): 64×64 tiles, seeded generator over a

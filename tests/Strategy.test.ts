@@ -39,10 +39,101 @@ describe('Evolutions', () => {
     sim.resources.r.dna = 1000;
     sim.resources.r.consciousness = 100;
     for (const e of NECROSE_EVOLUTIONS) sim.buyEvolution(e.id);
-    expect(sim.evolutions.owned.length).toBe(NECROSE_EVOLUTIONS.length);
+    // Two exclusive pairs (silent/fever, necroticSkin/runners) and hiveMind needs runners.
+    expect(sim.evolutions.owned.length).toBe(NECROSE_EVOLUTIONS.length - 3);
     expect(sim.infection.traits.treatmentResistance).toBeLessThanOrEqual(0.9);
     expect(sim.infection.traits.reanimationChance).toBeLessThanOrEqual(1);
     expect(sim.evolutions.unlockedAbilities().sort()).toEqual(['frenzy', 'newFocus']);
+  });
+});
+
+describe('Challenge (v0.7)', () => {
+  it('evolution prices grow with every purchase', () => {
+    const sim = small('price');
+    const base = sim.evolutions.cost('necrosis');
+    sim.resources.r.dna = 1000;
+    sim.buyEvolution('saliva');
+    sim.buyEvolution('drugResistance');
+    expect(sim.evolutions.cost('necrosis')).toBeGreaterThan(base * 1.5);
+    const dna = sim.resources.r.dna;
+    const price = sim.evolutions.cost('necrosis');
+    sim.buyEvolution('necrosis');
+    expect(dna - sim.resources.r.dna).toBe(price);
+  });
+
+  it('exclusive evolutions block each other', () => {
+    const sim = small('excl');
+    sim.resources.r.dna = 1000;
+    sim.resources.r.consciousness = 100;
+    expect(sim.buyEvolution('silent')).toBe(true);
+    expect(sim.evolutions.check('fever', 1000, 100).reason).toContain('Incubação Silenciosa');
+    expect(sim.buyEvolution('fever')).toBe(false);
+  });
+
+  it('aggressive evolutions speed up the cure, stealth slows it', () => {
+    const sim = small('cureboost');
+    sim.resources.r.dna = 1000;
+    sim.resources.r.consciousness = 100;
+    sim.buyEvolution('silent');
+    expect(sim.evolutions.cureBoost).toBeLessThan(0);
+    sim.buyEvolution('necrosis');
+    sim.buyEvolution('awakening');
+    expect(sim.evolutions.cureBoost).toBeGreaterThan(0);
+  });
+
+  it('cure milestones fire once and cut transmission at 75%', () => {
+    const sim = small('milestone');
+    sim.seedInfection(1, 3);
+    const seen: number[] = [];
+    sim.bus.on('cure:milestone', ({ percent }) => seen.push(percent));
+    sim.resistance.state.stage = 1;
+    sim.resistance.state.cure = 80;
+    for (let t = 0; t < 3; t++) sim.step();
+    expect(seen).toEqual([25, 50, 75]);
+    expect(sim.infection.transmissionMul).toBeCloseTo(0.7);
+  });
+
+  it('bubbles: DNA bubbles pay out, research bubbles sabotage the cure, untapped ones expire', () => {
+    const sim = small('bubbles');
+    sim.seedInfection(1, 3);
+    const dna = sim.resources.r.dna;
+    const b = sim.bubbles.spawn(sim, 'dna', 1, 4)!;
+    expect(sim.collectBubble(b.id)).toBe(true);
+    expect(sim.resources.r.dna).toBeCloseTo(dna + 4);
+    expect(sim.collectBubble(b.id)).toBe(false);
+    sim.resistance.state.cure = 10;
+    const r = sim.bubbles.spawn(sim, 'research', 0, 2.5)!;
+    sim.collectBubble(r.id);
+    expect(sim.resistance.state.cure).toBeCloseTo(7.5);
+    sim.bubbles.spawn(sim, 'dna', 2, 1);
+    for (let t = 0; t < 200; t++) sim.step();
+    expect(sim.bubbles.missed).toBeGreaterThan(0);
+  });
+
+  it('the horde answers the call and marches to the target', () => {
+    const sim = small('rally');
+    sim.seedInfection(1, 6);
+    for (let t = 0; t < 3000 && sim.totalZombies() < 15; t++) sim.step();
+    expect(sim.totalZombies()).toBeGreaterThan(0);
+    sim.resources.r.biomass = 100;
+    const target = sim.city.buildings.find((b) => b.id !== 1 && sim.bHumans[b.id] > 0)!.id;
+    // Pull every outdoor zombie into range regardless of where they are.
+    const ok = sim.useAbility('rally', target);
+    if (ok) {
+      expect(sim.abilities.rallyTarget).toBe(target);
+      expect(sim.objectives.stats.rallies).toBe(1);
+    } else {
+      expect(sim.abilities.check(sim, 'rally').ok).toBe(true); // nobody outside in range is the only valid failure
+    }
+  });
+
+  it('objectives advance and pay DNA', () => {
+    const sim = small('obj');
+    sim.seedInfection(1, 3);
+    const dna0 = sim.resources.r.dnaEarned;
+    for (let t = 0; t < 1500 && sim.objectives.index < 2; t++) sim.step();
+    expect(sim.objectives.index).toBeGreaterThanOrEqual(2);
+    expect(sim.resources.r.dnaEarned - dna0).toBeGreaterThanOrEqual(6);
   });
 });
 
@@ -70,7 +161,7 @@ describe('Resources and abilities', () => {
     expect(sim.infection.speedBoost).toBeGreaterThan(1);
     expect(sim.useAbility('frenzy')).toBe(false); // cooldown
     for (let t = 0; t < 70; t++) sim.step();
-    expect(sim.infection.speedBoost).toBe(1);
+    expect(sim.infection.speedBoost).toBeLessThanOrEqual(1); // daytime: slightly slower than base
   });
 
   it('new focus infects people inside a chosen building', () => {

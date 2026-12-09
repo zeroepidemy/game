@@ -50,6 +50,27 @@ Population, infected, DNA, biomass (when implemented), severity, territory %, cu
 ## 10. MVP scope
 See `docs/ROADMAP.md` phases 01–05 and the 22-item MVP list in the directive.
 
+## 11. City: Porto Esperança (v0.6)
+64×64 tiles, six zoned districts: Jardim Aurora (houses), Vila Operária (small apartment blocks,
+school, police), Centro (towers, offices, hospital, mall, metro, plaza), Bela Vista (condos, big
+park with a lake, hospital, school), Distrito Industrial (factories, warehouses) and Porto (bus
+terminal, naval base, docks, sea). Cosmetic traffic with traffic lights, day/night cycle.
+
+## 12. Challenge and agency (v0.7)
+Product-owner feedback on v0.5: too easy and passive ("buy every evolution and watch").
+- **Choices, not a checklist:** each evolution owned raises the price of the next by 40%;
+  Incubação Silenciosa ✕ Febre Fulminante and Corredores ✕ Pele Necrótica are exclusive.
+  Aggressive mutations make scientists work faster (cure research +10–20% each); stealth slows it.
+- **Cure milestones:** 25% hospitals cure faster, 50% research +25%, 75% contagion −30% (masks/vaccines).
+- **Bubbles:** 🧬 DNA bubbles appear where the infection progresses (new buildings, broken
+  barricades, district escalation); 🧪 research bubbles appear over working hospitals and sabotage
+  the cure when tapped. Untapped bubbles disappear. Passive DNA income was reduced accordingly.
+- **Chamado (horde command):** innate ability, 15 biomass: outdoor zombies within 16 tiles march to
+  the chosen building and hit barricades twice as hard for 2.5 hours.
+- **Night:** 19:30–05:00 zombies are 25% faster and sense prey 2 tiles farther; by day 10% slower.
+- **Objectives:** a sequence of 12 short goals that teach the mechanics and pay DNA.
+- District rewards (DNA bonus and bubble) are paid only the first time a district reaches a level.
+
 ## Open design questions (for the product owner)
 - How does the player choose patient zero (tap a building, or a district)?
 - Defeat condition: cure/eradication progress bar, or infection fully contained?

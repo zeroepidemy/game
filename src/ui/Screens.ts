@@ -11,7 +11,8 @@ export class StartScreen {
     const sheet = el('div', 'sheet');
     sheet.append(
       el('h2', 'title', GAME_CONFIG.title.toUpperCase()),
-      el('p', '', 'Você é a NECROSE. Escolha o paciente zero, evolua a infecção e domine os quatro bairros de Porto Esperança antes que a cura fique pronta.'),
+      el('p', '', 'Você é a NECROSE. Domine os seis bairros de Porto Esperança antes que a cura fique pronta.'),
+      howTo(),
       el('p', 'muted', 'Arraste para mover · pinça para zoom · toque em prédios e bairros para ver detalhes.'),
     );
     const actions = el('div', 'controls');
@@ -31,6 +32,18 @@ export class StartScreen {
     sheet.append(actions, el('p', 'muted', `v${GAME_CONFIG.version}`));
     this.root.append(sheet);
   }
+}
+
+function howTo(): HTMLElement {
+  const list = el('ol', 'howto');
+  for (const step of [
+    'Toque num prédio para escolher o paciente zero.',
+    'Estoure as bolhas 🧬 para ganhar DNA e as bolhas 🧪 dos hospitais para atrasar a cura. Elas somem rápido!',
+    'Evolua com DNA, mas escolha um caminho: cada evolução encarece a próxima e algumas se excluem.',
+    'Use o Chamado para mandar a horda atacar abrigos e hospitais. À noite os zumbis ficam mais fortes.',
+    'Siga os objetivos 🎯 para ganhar DNA extra.',
+  ]) list.append(el('li', '', step));
+  return list;
 }
 
 /** End screen with the outbreak report. */

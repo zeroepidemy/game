@@ -12,6 +12,7 @@ import { Renderer } from '@/rendering/Renderer';
 import { AgentLayer } from '@/rendering/AgentLayer';
 import { UnitLayer } from '@/rendering/UnitLayer';
 import { TrafficLayer } from '@/rendering/TrafficLayer';
+import { BubbleLayer } from '@/rendering/BubbleLayer';
 import { Traffic, trafficTarget } from '@/world/Traffic';
 import type { BuildingVisualState } from '@/rendering/BuildingView';
 import { GestureController } from '@/ui/input/GestureController';
@@ -43,6 +44,9 @@ export class Game {
   private units: UnitLayer | null = null;
   private traffic: Traffic | null = null;
   private trafficLayer: TrafficLayer | null = null;
+  private bubbleLayer: BubbleLayer | null = null;
+  /** Ability waiting for a target building (targeting flow). */
+  private targeting: AbilityId | null = null;
   private gestures: GestureController | null = null;
   private infoPanel: InfoPanel | null = null;
   private readonly toasts = new Toasts();
@@ -95,6 +99,7 @@ export class Game {
     this.units = new UnitLayer(this.renderer.entityLayer, this.renderer.fxLayer, pixi);
     this.traffic = new Traffic(this.sim.city, `${this.seed}:traffic`);
     this.trafficLayer = new TrafficLayer(this.traffic, this.renderer.entityLayer, pixi);
+    this.bubbleLayer = new BubbleLayer(this.renderer.labelLayer, this.renderer.buildingViews);
     this.hudRoot = hudRoot;
     this.buildHud(hudRoot);
     this.showStartScreen();
@@ -157,6 +162,7 @@ export class Game {
       this.trafficLayer.update(this.camera);
     }
     this.renderer.smoke?.update(dt, this.renderer.ambient);
+    this.bubbleLayer?.update(sim.bubbles.bubbles, sim.tick, this.loop.paused ? 0 : this.loop.alpha, this.camera, performance.now());
     this.renderer.labels?.update(this.camera.zoom);
   }
 
@@ -249,6 +255,7 @@ export class Game {
     const def = this.sim.abilities.defs[id];
     if (def.targeted) {
       this.flow = 'targeting';
+      this.targeting = id;
       this.setHint(`${def.name}: toque no prédio alvo (toque fora para cancelar)`);
       return;
     }
@@ -278,12 +285,14 @@ export class Game {
       ][stage];
       this.toasts.show(`${name}: ${detail}`, 'human', 6000);
     });
-    b.on('territory:changed', ({ district, to, worse }) => {
-      if (to === 'stable' || to === 'suspected') return;
+    b.on('territory:changed', ({ district, to, worse, firstTime }) => {
+      if (to === 'stable' || to === 'suspected' || (worse && !firstTime)) return;
       const name = city.districts[district].name;
       this.toasts.show(`${name}: ${DISTRICT_STATE_LABEL[to]}`, worse ? 'infection' : 'human');
     });
     b.on('ability:used', ({ ability }) => this.toasts.show(`${this.sim.abilities.defs[ability]?.name ?? ability} ativada!`));
+    b.on('cure:milestone', ({ percent, name, text }) => this.toasts.show(`Cura ${percent}% · ${name}: ${text}`, 'danger', 6000));
+    b.on('objective:completed', ({ title, reward }) => this.toasts.show(`🎯 Objetivo cumprido: ${title} (+${reward} DNA)`, 'infection', 4000));
     b.on('game:over', () => {
       this.save();
       this.showEndScreen();
@@ -303,12 +312,23 @@ export class Game {
 
   private handleTap(sx: number, sy: number): void {
     const w = this.camera.screenToWorld({ x: sx, y: sy });
+    // Bubbles first: they float above buildings and are the most time-critical tap.
+    const bubble = this.bubbleLayer?.pick(w.x, w.y, this.camera.zoom) ?? -1;
+    if (bubble >= 0 && this.flow !== 'choosing') {
+      const b = this.sim.bubbles.bubbles.find((x) => x.id === bubble);
+      if (b && this.sim.collectBubble(bubble)) {
+        this.toasts.show(b.kind === 'dna' ? `+${b.amount} DNA` : `Pesquisa sabotada: cura −${b.amount}%`, b.kind === 'dna' ? 'infection' : 'human', 1500);
+      }
+      return;
+    }
     const building = this.renderer.pickBuilding(w.x, w.y);
     if (this.flow === 'targeting') {
+      const ability = this.targeting;
       this.flow = 'running';
+      this.targeting = null;
       this.setHint(null);
-      if (building >= 0 && !this.sim.useAbility('newFocus', building)) {
-        this.toasts.show('Ninguém para infectar nesse prédio.', 'danger', 2500);
+      if (building >= 0 && ability && !this.sim.useAbility(ability, building)) {
+        this.toasts.show(ability === 'rally' ? 'Nenhum zumbi na rua perto desse prédio.' : 'Ninguém para infectar nesse prédio.', 'danger', 2500);
       }
       return;
     }
@@ -403,7 +423,7 @@ export class Game {
     const bottom = el('div', 'bottom');
     this.infoPanel = new InfoPanel(() => this.clearSelection());
     this.abilityRow = el('div', 'controls');
-    for (const id of ['frenzy', 'newFocus'] as AbilityId[]) {
+    for (const id of ['rally', 'frenzy', 'newFocus'] as AbilityId[]) {
       const def = this.sim.abilities.defs[id];
       const b = button(`${def.name} · ${def.biomassCost}`, 'small', () => this.useAbility(id));
       b.hidden = true;
@@ -425,14 +445,14 @@ export class Game {
     controls.append(seg, this.evolveButton, districts);
     this.abilityRow.append(el('span', 'grow'), center);
     bottom.append(this.infoPanel.root, this.abilityRow, controls);
-    root.append(this.hud.root, this.hint, el('div', 'spacer'), bottom, this.toasts.root, this.evolutionSheet.root, this.districtSheet.root);
+    root.append(this.hud.root, this.hud.objective, this.hint, el('div', 'spacer'), bottom, this.toasts.root, this.evolutionSheet.root, this.districtSheet.root);
     this.setSpeed(1);
   }
 
   private refreshAbilityButtons(): void {
-    const unlocked = this.sim.evolutions.unlockedAbilities();
+    const unlocked = this.sim.abilities.unlocked(this.sim);
     for (const [id, b] of this.abilityButtons) {
-      b.hidden = !unlocked.includes(id);
+      b.hidden = !unlocked.includes(id) || !this.sim.infection.started;
       if (!b.hidden) {
         const check = this.sim.abilities.check(this.sim, id);
         b.disabled = !check.ok;

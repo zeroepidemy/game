@@ -91,10 +91,12 @@ Product-owner feedback on v0.5: hard to read, streets too crowded, city not attr
 Bigger zoned city (residential, commercial, upscale, industrial, port), parks, sea, traffic with lights,
 day/night, new procedural art, fewer visible pedestrians, performance chunking.
 
-## PHASE 08 — Fun and challenge (v0.7) ⏳
-Product-owner feedback: too easy (buy every evolution and watch). Candidate mechanics were proposed to
-the product owner (escalating/tiered evolutions, adaptive resistance, cure milestones, DNA bubbles,
-horde commands, special zombies, objectives, night effects, city events); implementation follows their pick.
+## PHASE 08 — Fun and challenge (v0.7) ✅
+Product-owner feedback: too easy (buy every evolution and watch). Ten mechanics were proposed; Claude
+implemented its recommended set while waiting for the product owner's pick: escalating/exclusive
+evolutions, adaptive cure (milestones + cure boost), bubbles, horde command, objectives, night.
+Not done yet (proposed): special zombies (Brutamonte, Corredor, Gritador), random city events
+(football match, rain, blackout, news ticker), crashing cars that spread the infection.
 
 ## PHASE 06 — GitHub Pages ⏳
 Production build, GitHub Actions, deployment, mobile verification, docs.

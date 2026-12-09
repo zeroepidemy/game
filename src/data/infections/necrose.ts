@@ -5,8 +5,8 @@ export const NECROSE: InfectionClassDef = {
   name: 'NECROSE',
   tagline: 'Infecção zumbi: os mortos se levantam e espalham a mordida.',
   traits: {
-    indoorRate: 0.0016,
-    outdoorRate: 0.0004,
+    indoorRate: 0.0011,
+    outdoorRate: 0.0003,
     incubation: 240,
     symptomOnset: 420,
     deathTime: 540,

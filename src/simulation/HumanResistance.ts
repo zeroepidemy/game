@@ -1,4 +1,5 @@
 import { RESISTANCE_CONFIG as CFG, type AlertStage } from '@/data/balance';
+import { CURE_MILESTONES } from '@/data/challenge';
 import { POPULATION_CONFIG } from '@/data/population';
 import { nextStep } from '@/world/Pathfinding';
 import type { CityBuilding } from '@/world/City';
@@ -37,6 +38,8 @@ export interface ResistanceState {
   unitsLost: number;
   nextUnitId: number;
   respawnTimer: { police: number; military: number };
+  /** Cure milestones reached (index into CURE_MILESTONES). */
+  milestone: number;
 }
 
 /**
@@ -53,6 +56,7 @@ export class HumanResistance {
     unitsLost: 0,
     nextUnitId: 1,
     respawnTimer: { police: 0, military: 0 },
+    milestone: 0,
   };
   units: Unit[] = [];
   /** Shots fired during the last tick (for rendering). */
@@ -66,7 +70,7 @@ export class HumanResistance {
   /** Districts under quarantine. */
   quarantined: boolean[] = [];
   private lastDeaths = 0;
-  private hospitals: CityBuilding[] = [];
+  hospitals: CityBuilding[] = [];
   private shelters: CityBuilding[] = [];
 
   constructor(sim: Simulation) {
@@ -87,6 +91,24 @@ export class HumanResistance {
   /** Re-align internal counters after loading a save. */
   syncCounters(sim: Simulation): void {
     this.lastDeaths = sim.infection.totals.deaths;
+    this.state.milestone ??= 0;
+    this.applyMilestones(sim);
+  }
+
+  /** Multipliers from cure milestones already reached. */
+  private milestoneMul(key: 'hospitalCureMul' | 'researchMul' | 'transmissionMul'): number {
+    let m = 1;
+    for (let k = 0; k < this.state.milestone; k++) m *= CURE_MILESTONES[k][key];
+    return m;
+  }
+
+  private applyMilestones(sim: Simulation): void {
+    sim.infection.transmissionMul = this.milestoneMul('transmissionMul');
+  }
+
+  /** Research sabotage (tapping a research bubble). */
+  sabotage(amount: number): void {
+    this.state.cure = Math.max(0, this.state.cure - amount);
   }
 
   get stageName(): string {
@@ -154,7 +176,7 @@ export class HumanResistance {
       const works = sim.bZombies[id] === 0 && sim.territory.states[h.district] !== 'dominated';
       if (works) working++;
       if (!works) continue;
-      const cure = CFG.cureChancePerMinute * (1 - sim.infection.traits.treatmentResistance) * POPULATION_CONFIG.minutesPerTick;
+      const cure = CFG.cureChancePerMinute * this.milestoneMul('hospitalCureMul') * (1 - sim.infection.traits.treatmentResistance) * POPULATION_CONFIG.minutesPerTick;
       for (let k = sim.occStart[id]; k < sim.occStart[id + 1]; k++) {
         const i = sim.occList[k];
         const hi = pop.health[i];
@@ -173,11 +195,20 @@ export class HumanResistance {
       const military = s.stage >= 4 ? 1.5 : 1;
       // Research funding grows with public alarm.
       const urgency = 0.3 + 0.7 * (s.alert / 100);
+      // Aggressive mutations draw more scientists (cureBoost); milestones speed research up.
+      const focus = Math.max(0.5, 1 + sim.evolutions.cureBoost) * this.milestoneMul('researchMul');
       s.cure = Math.min(
         100,
         s.cure +
-          CFG.researchPerHospitalMinute * working * military * urgency * (1 - sim.infection.traits.treatmentResistance * 0.7) * POPULATION_CONFIG.minutesPerTick,
+          CFG.researchPerHospitalMinute * working * military * urgency * focus * (1 - sim.infection.traits.treatmentResistance * 0.7) * POPULATION_CONFIG.minutesPerTick,
       );
+      while (s.milestone < CURE_MILESTONES.length && s.cure >= CURE_MILESTONES[s.milestone].at) {
+        const m = CURE_MILESTONES[s.milestone];
+        s.milestone++;
+        this.applyMilestones(sim);
+        this.raiseAlert(sim, m.alert);
+        sim.emit('cure:milestone', { percent: m.at, name: m.name, text: m.text });
+      }
     }
   }
 

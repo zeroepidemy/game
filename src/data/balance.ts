@@ -5,11 +5,11 @@
 export const RESOURCE_CONFIG = {
   startingDna: 8,
   /** DNA per newly infected person. */
-  dnaPerInfection: 0.02,
+  dnaPerInfection: 0.012,
   /** DNA per newly reanimated zombie. */
-  dnaPerZombie: 0.03,
+  dnaPerZombie: 0.02,
   /** DNA bonus when a district reaches a state. */
-  dnaDistrictBonus: { suspected: 2, active: 3, collapsing: 5, dominated: 8, stable: 0 },
+  dnaDistrictBonus: { suspected: 1, active: 2, collapsing: 3, dominated: 5, stable: 0 },
   /** Biomass per zombie per minute. */
   biomassPerZombie: 0.0004,
   /** Biomass per unburied body per minute. */
@@ -27,7 +27,7 @@ export type AlertStage = 0 | 1 | 2 | 3 | 4;
 
 export const RESISTANCE_CONFIG = {
   /** Alert gain per minute per visible symptomatic / zombie / new death. */
-  alertPerSymptomatic: 0.0005,
+  alertPerSymptomatic: 0.0008,
   alertPerZombie: 0.0025,
   alertPerDeath: 0.012,
   alertOnFirstZombie: 8,
@@ -76,7 +76,7 @@ export const OUTCOME_CONFIG = {
    * at or below maxSurvivorShare of the population.
    */
   communityMinHumans: 5,
-  maxSurvivorShare: 0.02,
+  maxSurvivorShare: 0.03,
   /** If true, every district must be dominated (survivor share is not enough). */
   requireAllDistricts: false,
   /** Defeat when cure research reaches 100%. */

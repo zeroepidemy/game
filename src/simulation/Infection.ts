@@ -47,6 +47,10 @@ export class InfectionSystem {
   speedBoost = 1;
   /** Temporary bonus on bite chance (abilities). */
   biteBonus = 0;
+  /** Extra zombie sense radius (night). */
+  senseBonus = 0;
+  /** Human countermeasures (masks/vaccines) scale contagion. */
+  transmissionMul = 1;
 
   constructor(classDef: InfectionClassDef) {
     this.classDef = classDef;
@@ -175,7 +179,7 @@ export class InfectionSystem {
       const end = occStart[b + 1];
       const contagious = bContagious[b];
       if (contagious > 0) {
-        const p = Math.min(0.5, t.indoorRate * POPULATION_CONFIG.minutesPerTick * (contagious / humans));
+        const p = Math.min(0.5, t.indoorRate * this.transmissionMul * POPULATION_CONFIG.minutesPerTick * (contagious / humans));
         for (let k = start; k < end; k++) {
           const i = occList[k];
           if (pop.health[i] === Health.Healthy && rng.next() < p) this.expose(sim, i);
@@ -247,7 +251,7 @@ export class InfectionSystem {
         }
       } else if (h === Health.Infected || h === Health.Symptomatic) {
         // At most one close contact per carrier per tick.
-        if (rng.next() >= t.outdoorRate * 4) continue;
+        if (rng.next() >= t.outdoorRate * this.transmissionMul * 4) continue;
         const j = grid.nearest(pop.x[i], pop.y[i], 0.6, pop.x, pop.y, i, healthy);
         if (j >= 0 && rng.next() < 0.25) this.expose(sim, j);
       }

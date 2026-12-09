@@ -1,6 +1,7 @@
 import type { Simulation } from '@/simulation/Simulation';
 import { GAME_CONFIG } from '@/data/config';
 import { el, fmt, pct, setText } from './dom';
+import { isNight } from '@/data/challenge';
 
 /** Top HUD: clock, population and resource counters, alert and cure meters. */
 export class Hud {
@@ -10,12 +11,19 @@ export class Hud {
   private readonly cureBar = el('div');
   private readonly alertLabel = el('span', '', 'Normalidade');
   private readonly cureLabel = el('span', '', 'Cura 0%');
+  /** Current objective pill (below the HUD). */
+  readonly objective = el('div', 'objective');
+  private readonly objTitle = el('span', 'obj-title');
+  private readonly objProgress = el('span', 'obj-progress');
 
   constructor() {
     const r1 = el('div', 'top-row');
     this.v.clock = el('span');
     this.v.fps = el('span', 'muted');
-    r1.append(el('span', 'title', GAME_CONFIG.title.toUpperCase()), this.v.clock, el('span', 'grow'), this.v.fps);
+    this.v.night = el('span', 'night');
+    r1.append(el('span', 'title', GAME_CONFIG.title.toUpperCase()), this.v.clock, this.v.night, el('span', 'grow'), this.v.fps);
+    this.objective.append(el('span', '', '🎯'), this.objTitle, this.objProgress);
+    this.objective.hidden = true;
 
     const stats = el('div', 'stats');
     const stat = (key: string, label: string, cls: string): void => {
@@ -47,6 +55,13 @@ export class Hud {
     const hh = String(Math.floor(m / 60)).padStart(2, '0');
     const mm = String(m % 60).padStart(2, '0');
     setText(this.v.clock, `Dia ${sim.day} · ${hh}:${mm}`);
+    setText(this.v.night, isNight(m) ? '🌙 Noite' : '');
+    const obj = sim.objectives.current;
+    this.objective.hidden = !sim.infection.started || obj === null;
+    if (obj) {
+      setText(this.objTitle, obj.title);
+      setText(this.objProgress, `${fmt(sim.objectives.progress(sim))}/${fmt(obj.target)} · +${obj.reward} DNA`);
+    }
     setText(this.v.fps, `${Math.round(fps)} fps`);
     setText(this.v.humans, fmt(sim.totalHumans()));
     setText(this.v.carriers, fmt(sim.totalCarriers()));

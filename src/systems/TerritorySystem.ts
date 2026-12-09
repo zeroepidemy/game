@@ -11,7 +11,7 @@ export const DISTRICT_STATE_LABEL: Record<DistrictState, string> = {
   dominated: 'Dominado',
 };
 
-const ORDER: DistrictState[] = ['stable', 'suspected', 'active', 'collapsing', 'dominated'];
+export const ORDER: DistrictState[] = ['stable', 'suspected', 'active', 'collapsing', 'dominated'];
 
 /**
  * Per-district infection share, zombie control and condition.
@@ -19,11 +19,14 @@ const ORDER: DistrictState[] = ['stable', 'suspected', 'active', 'collapsing', '
  */
 export class TerritorySystem {
   states: DistrictState[];
+  /** Worst state ever reached per district (ORDER index): rewards are paid once per level. */
+  peak: number[];
   control: number[];
   infection: number[];
 
   constructor(districtCount: number) {
     this.states = Array.from({ length: districtCount }, () => 'stable' as DistrictState);
+    this.peak = Array.from({ length: districtCount }, () => 0);
     this.control = new Array(districtCount).fill(0);
     this.infection = new Array(districtCount).fill(0);
   }
@@ -61,7 +64,10 @@ export class TerritorySystem {
       else next = 'stable';
       if (next !== prev) {
         this.states[d] = next;
-        sim.emit('territory:changed', { district: d, from: prev, to: next, worse: ORDER.indexOf(next) > ORDER.indexOf(prev) });
+        const level = ORDER.indexOf(next);
+        const firstTime = level > this.peak[d];
+        if (firstTime) this.peak[d] = level;
+        sim.emit('territory:changed', { district: d, from: prev, to: next, worse: level > ORDER.indexOf(prev), firstTime });
       }
     }
   }

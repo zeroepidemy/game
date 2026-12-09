@@ -5,9 +5,10 @@ import type { DistrictState } from './TerritorySystem';
 import type { Outcome } from './OutcomeSystem';
 import type { InfectionTotals } from '@/simulation/Infection';
 import type { AbilityId } from '@/data/evolutions/types';
+import type { Bubble } from './BubbleSystem';
 
 export const SAVE_KEY = 'marco-zero:save:v2';
-const SAVE_VERSION = 1;
+const SAVE_VERSION = 2;
 
 type TypedArray = Uint8Array | Int16Array | Uint16Array | Int32Array | Float32Array;
 
@@ -25,9 +26,11 @@ export interface SaveData {
   infection: { started: boolean; totals: InfectionTotals };
   evolutions: string[];
   resources: Resources;
-  abilities: { cooldownUntil: Partial<Record<AbilityId, number>>; frenzyUntil: number };
+  abilities: { cooldownUntil: Partial<Record<AbilityId, number>>; frenzyUntil: number; rallyTarget: number; rallyUntil: number; rallied: string };
+  bubbles: { list: Bubble[]; nextId: number; collected: number; sabotaged: number; missed: number; touched: string };
+  objectives: { index: number; stats: { rallies: number; barricadesBroken: number } };
   resistance: { state: ResistanceState; units: Unit[]; quarantined: boolean[]; evacuationTarget: number[] };
-  territory: { states: DistrictState[]; control: number[]; infection: number[] };
+  territory: { states: DistrictState[]; control: number[]; infection: number[]; peak: number[] };
   outcome: Outcome | null;
 }
 
@@ -47,14 +50,29 @@ export function serialize(sim: Simulation, seed: string): SaveData {
     infection: { started: sim.infection.started, totals: { ...sim.infection.totals } },
     evolutions: [...sim.evolutions.owned],
     resources: { ...sim.resources.r },
-    abilities: { cooldownUntil: { ...sim.abilities.cooldownUntil }, frenzyUntil: sim.abilities.frenzyUntil },
+    abilities: {
+      cooldownUntil: { ...sim.abilities.cooldownUntil },
+      frenzyUntil: sim.abilities.frenzyUntil,
+      rallyTarget: sim.abilities.rallyTarget,
+      rallyUntil: sim.abilities.rallyUntil,
+      rallied: toBase64(sim.abilities.rallied),
+    },
+    bubbles: {
+      list: sim.bubbles.bubbles.map((b) => ({ ...b })),
+      nextId: sim.bubbles.nextId,
+      collected: sim.bubbles.collected,
+      sabotaged: sim.bubbles.sabotaged,
+      missed: sim.bubbles.missed,
+      touched: toBase64(sim.bubbles.touched),
+    },
+    objectives: { index: sim.objectives.index, stats: { ...sim.objectives.stats } },
     resistance: {
       state: structuredClone(sim.resistance.state),
       units: sim.resistance.units.map((u) => ({ ...u })),
       quarantined: [...sim.resistance.quarantined],
       evacuationTarget: [...sim.resistance.evacuationTarget],
     },
-    territory: { states: [...sim.territory.states], control: [...sim.territory.control], infection: [...sim.territory.infection] },
+    territory: { states: [...sim.territory.states], control: [...sim.territory.control], infection: [...sim.territory.infection], peak: [...sim.territory.peak] },
     outcome: sim.outcome ? { ...sim.outcome } : null,
   };
 }
@@ -75,6 +93,18 @@ export function restore(sim: Simulation, data: SaveData): void {
   sim.resources.syncCounters(sim);
   sim.abilities.cooldownUntil = { ...data.abilities.cooldownUntil };
   sim.abilities.frenzyUntil = data.abilities.frenzyUntil;
+  sim.abilities.rallyTarget = data.abilities.rallyTarget;
+  sim.abilities.rallyUntil = data.abilities.rallyUntil;
+  sim.abilities.rallied = new Uint8Array(atob(data.abilities.rallied).length);
+  fromBase64(data.abilities.rallied, sim.abilities.rallied);
+  sim.bubbles.bubbles = data.bubbles.list.map((b) => ({ ...b }));
+  sim.bubbles.nextId = data.bubbles.nextId;
+  sim.bubbles.collected = data.bubbles.collected;
+  sim.bubbles.sabotaged = data.bubbles.sabotaged;
+  sim.bubbles.missed = data.bubbles.missed;
+  fromBase64(data.bubbles.touched, sim.bubbles.touched);
+  sim.objectives.index = data.objectives.index;
+  Object.assign(sim.objectives.stats, data.objectives.stats);
   Object.assign(sim.resistance.state, data.resistance.state);
   sim.resistance.units = data.resistance.units.map((u) => ({ ...u }));
   sim.resistance.quarantined = [...data.resistance.quarantined];
@@ -83,6 +113,7 @@ export function restore(sim: Simulation, data: SaveData): void {
   sim.territory.states = [...data.territory.states];
   sim.territory.control = [...data.territory.control];
   sim.territory.infection = [...data.territory.infection];
+  sim.territory.peak = [...data.territory.peak];
   sim.outcome = data.outcome ? { ...data.outcome } : null;
   sim.computeAggregates();
   sim.rebuildGrids();

@@ -122,3 +122,16 @@ stays for fast unit tests.
 - Ground and shadows are split into 8×8-tile chunks (culled); building Graphics use `batchMode: 'no-batch'`
   (geometry uploaded once). If FPS < 30 the renderer drops to 1× resolution.
 - Save key is now `marco-zero:save:v2`.
+
+### D-013 Challenge mechanics (v0.7, default pending product-owner review)
+Claude's recommended subset of the ten proposals (1, 2, 4, 5, 7, 8, plus cure milestones from 3),
+implemented while the product owner chooses. Details in GDD §12; numbers in `data/challenge.ts`
+and `data/objectives.ts`.
+
+### T-018 Balance targets (v0.7)
+Measured with `npm run test:balance` (seed "dyn", patient zero in Torre Atlântica):
+- passive player loses (eradication/cure ~day 9–10);
+- naive player who buys evolutions in order and ignores bubbles and Chamado loses (~day 8–10);
+- skilled bot (pops ~70% of bubbles, sabotages research, uses Chamado, stealth path) wins ~day 9–10.
+On other seeds the skilled bot can still lose (e.g. seed "alt": eradication on day 17), so the
+game is no longer a guaranteed win.

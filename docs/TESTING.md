@@ -85,3 +85,13 @@ Every milestone must end with typecheck, unit tests and build green.
 | Visual check (headless Chrome, 390×844) | ✅ six districts, traffic and lights, night lighting, infected/abandoned building tints |
 | FPS (SwiftShader software GPU, not representative of phones) | ⚠️ ~12 fps at 2× density → ~25 fps after the adaptive drop to 1×; v0.5 was ~47 fps on its smaller map. Needs a real-phone check |
 | Real Android device | ⏳ pending (product owner) |
+
+### 2026-12-09 — Phase 08 (v0.7 challenge)
+| Check | Result |
+|---|---|
+| Typecheck | ✅ pass |
+| Unit tests | ✅ 64/64 (+Challenge 7: prices, exclusives, cure boost, milestones, bubbles, Chamado, objectives) |
+| Balance (`npm run test:balance`) | ✅ passive loses, naive loses, skilled wins (seed "dyn") |
+| Extra seeds (manual) | "alt": all three lose (skilled by eradication on day 17); "s3": passive/naive lose, skilled wins on day 9 |
+| Browser check (headless Chrome 390×844) | ✅ start screen how-to, objective pill, bubbles, Chamado button, evolution prices/exclusions, no console errors |
+| Real Android device | ⏳ pending (product owner) |
