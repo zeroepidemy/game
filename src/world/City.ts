@@ -1,9 +1,17 @@
 import { BUILDING_TYPES, type BuildingTypeDef } from '@/data/buildingTypes';
-import type { BuildingDef, CityDef, DistrictDef } from './types';
+import type { BuildingDef, CityDef, DistrictDef, PropDef } from './types';
 import { computeFlowField } from './Pathfinding';
 
-export const TILE_ROAD = 1;
 export const TILE_LOT = 0;
+export const TILE_ROAD = 1;
+/** Walkable green area (grass, paths). */
+export const TILE_PARK = 2;
+/** Not walkable (sea, lakes). */
+export const TILE_WATER = 3;
+/** Walkable paved square. */
+export const TILE_PLAZA = 4;
+
+const TILE_COST = [2.5, 1, 2, Infinity, 1.5];
 export const NO_BUILDING = -1;
 
 export interface CityBuilding extends BuildingDef {
@@ -30,6 +38,9 @@ export class City {
   readonly districtAt: Uint8Array;
   readonly districts: DistrictDef[];
   readonly buildings: CityBuilding[];
+  readonly props: PropDef[];
+  /** 1 where agents can stand (no building, no water). */
+  readonly walkable: Uint8Array;
 
   constructor(def: CityDef) {
     this.name = def.name;
@@ -44,6 +55,14 @@ export class City {
     for (const r of def.roadRows) for (let x = 0; x < def.width; x++) this.tiles[this.idx(x, r)] = TILE_ROAD;
     for (const c of def.roadCols) for (let y = 0; y < def.height; y++) this.tiles[this.idx(c, y)] = TILE_ROAD;
 
+    for (const s of def.surfaces ?? []) {
+      const kind = s.kind === 'park' ? TILE_PARK : s.kind === 'water' ? TILE_WATER : TILE_PLAZA;
+      for (let y = s.y0; y <= s.y1; y++) for (let x = s.x0; x <= s.x1; x++) {
+        if (this.inBounds(x, y)) this.tiles[this.idx(x, y)] = kind;
+      }
+    }
+    this.props = def.props ?? [];
+
     for (const d of def.districts) {
       for (let y = d.y0; y <= d.y1; y++) for (let x = d.x0; x <= d.x1; x++) {
         if (this.inBounds(x, y)) this.districtAt[this.idx(x, y)] = d.id;
@@ -53,12 +72,19 @@ export class City {
     const partial = def.buildings.map((b, id) => {
       for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) {
         const i = this.idx(x, y);
-        if (this.tiles[i] === TILE_ROAD) throw new Error(`Building ${b.name} overlaps a road at ${x},${y}`);
+        if (this.tiles[i] === TILE_ROAD || this.tiles[i] === TILE_WATER) {
+          throw new Error(`Building ${b.name} overlaps a road or water at ${x},${y}`);
+        }
         if (this.buildingAt[i] !== NO_BUILDING) throw new Error(`Building ${b.name} overlaps another building`);
         this.buildingAt[i] = id;
       }
       return { ...b, id };
     });
+
+    this.walkable = new Uint8Array(n);
+    for (let i = 0; i < n; i++) {
+      this.walkable[i] = this.buildingAt[i] === NO_BUILDING && this.tiles[i] !== TILE_WATER ? 1 : 0;
+    }
 
     this.buildings = partial.map((b) => {
       const [doorX, doorY] = this.findDoor(b);
@@ -83,12 +109,12 @@ export class City {
   }
 
   isWalkable(x: number, y: number): boolean {
-    return this.inBounds(x, y) && this.buildingAt[this.idx(x, y)] === NO_BUILDING;
+    return x >= 0 && y >= 0 && x < this.width && y < this.height && this.walkable[y * this.width + x] === 1;
   }
 
   /** Movement cost of a walkable tile (roads are preferred). */
   cost(i: number): number {
-    return this.tiles[i] === TILE_ROAD ? 1 : 2.5;
+    return TILE_COST[this.tiles[i]];
   }
 
   districtOf(x: number, y: number): number {

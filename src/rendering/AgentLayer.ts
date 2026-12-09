@@ -6,7 +6,9 @@ import { OUTSIDE, type Population } from '@/simulation/Population';
 import { hash01 } from '@/utils/Random';
 
 /** Zoom at which individual agents become visible (below: aggregated crowds). */
-export const AGENT_ZOOM_THRESHOLD = 0.55;
+export const AGENT_ZOOM_THRESHOLD = 0.42;
+/** Share of calm healthy pedestrians drawn (the simulation still moves all of them). */
+const HEALTHY_SAMPLE = 0.35;
 
 export const HEALTH_COLORS: Record<number, number> = {
   [Health.Healthy]: 0xdfe8ef,
@@ -71,6 +73,9 @@ export class AgentLayer {
       if (pop.location[i] !== OUTSIDE) continue;
       const h = pop.health[i];
       if (h === Health.Destroyed) continue;
+      // Calm, healthy walkers are sampled (1 in ~3) to keep streets readable;
+      // anyone infected, panicking or undead is always drawn.
+      if ((h === Health.Healthy || h === Health.Exposed) && pop.panic[i] < 0.5 && hash01(i, 3) > HEALTHY_SAMPLE) continue;
       const jx = (hash01(i, 1) - 0.5) * 0.55;
       const jy = (hash01(i, 2) - 0.5) * 0.55;
       const gx = prevX[i] + (pop.x[i] - prevX[i]) * alpha + jx;
@@ -82,6 +87,7 @@ export class AgentLayer {
       s.texture = zombie ? this.zombieTexture : this.personTexture;
       s.tint = HEALTH_COLORS[h];
       s.position.set(p.x, p.y);
+      s.scale.set(zombie ? 0.95 : 0.78);
       s.rotation = h === Health.Dead ? Math.PI / 2 : 0;
       s.zIndex = gx + gy;
     }
@@ -112,9 +118,9 @@ export class AgentLayer {
     g.clear();
     for (const c of this.tileCounts.values()) {
       const p = gridToScreen({ x: c.x + 0.5, y: c.y + 0.5 });
-      const r = Math.min(14, 3 + Math.sqrt(c.n) * 2.2);
       const zr = c.zombies / c.n;
-      g.circle(p.x, p.y, r).fill({ color: zr > 0.5 ? 0x6fcf4a : zr > 0 ? 0xc9b24a : 0xdfe8ef, alpha: 0.85 });
+      const r = Math.min(zr > 0 ? 12 : 8, 2.5 + Math.sqrt(c.n) * (zr > 0 ? 2 : 1.3));
+      g.circle(p.x, p.y, r).fill({ color: zr > 0.5 ? 0x6fcf4a : zr > 0 ? 0xc9b24a : 0xdfe8ef, alpha: zr > 0 ? 0.9 : 0.55 });
     }
   }
 

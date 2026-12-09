@@ -1,17 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { Simulation } from '@/simulation/Simulation';
 import { TEST_CITY } from '@/data/cities/testCity';
+import { PORTO_ESPERANCA } from '@/data/cities/portoEsperanca';
+import { POPULATION_CONFIG } from '@/data/population';
 import { OUTSIDE } from '@/simulation/Population';
 
 describe('Population routine', () => {
-  it('creates 5,000 inhabitants housed in residential buildings', () => {
-    const sim = new Simulation(TEST_CITY, 'pop-test');
-    expect(sim.pop.count).toBe(5000);
+  it('creates the configured population, housed in homes (houses and apartments)', () => {
+    const sim = new Simulation(PORTO_ESPERANCA, 'pop-test');
+    expect(sim.pop.count).toBe(POPULATION_CONFIG.count);
     for (let i = 0; i < sim.pop.count; i++) {
-      expect(sim.city.buildings[sim.pop.home[i]].type).toBe('residential');
+      expect(sim.city.buildings[sim.pop.home[i]].def.housing).toBeGreaterThan(0);
     }
     const residents = sim.districtStats.reduce((a, s) => a + s.residents, 0);
-    expect(residents).toBe(5000);
+    expect(residents).toBe(POPULATION_CONFIG.count);
   });
 
   it('commutes: people leave home in the morning and reach work', () => {
@@ -54,8 +56,8 @@ describe('Population routine', () => {
 });
 
 describe('Population performance', () => {
-  it('steps 5,000 citizens fast enough for mobile (avg < 4 ms/tick in node)', () => {
-    const sim = new Simulation(TEST_CITY, 'perf');
+  it('steps the full city fast enough for mobile (avg < 4 ms/tick in node)', () => {
+    const sim = new Simulation(PORTO_ESPERANCA, 'perf');
     // Warm up through the morning rush hour (most movement).
     for (let t = 0; t < 60; t++) sim.step();
     const t0 = performance.now();

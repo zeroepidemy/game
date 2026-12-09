@@ -73,3 +73,15 @@ Every milestone must end with typecheck, unit tests and build green.
 | End screen | ✅ rendered in the dev build with a forced outcome (UI check only; outcome logic covered by balance tests) |
 | Headless performance | ✅ ~1.3 ms/tick average over a 6-day active game (Node, desktop CPU) |
 | Real Android device | ⏳ pending (product owner) |
+
+### 2026-12-09 — Phase 07 (v0.6 living city)
+| Check | Result |
+|---|---|
+| Typecheck | ✅ pass |
+| Unit tests | ✅ 57/57 (+City main city 4, Traffic 5, Day/night 1) |
+| Balance (`npm run test:balance`, new city) | ✅ passive loses, active wins before day 12 |
+| Build | ✅ pass |
+| Touch smoke test | ✅ no console errors |
+| Visual check (headless Chrome, 390×844) | ✅ six districts, traffic and lights, night lighting, infected/abandoned building tints |
+| FPS (SwiftShader software GPU, not representative of phones) | ⚠️ ~12 fps at 2× density → ~25 fps after the adaptive drop to 1×; v0.5 was ~47 fps on its smaller map. Needs a real-phone check |
+| Real Android device | ⏳ pending (product owner) |

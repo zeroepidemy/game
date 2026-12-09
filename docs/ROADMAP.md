@@ -86,5 +86,15 @@ Legend: ✅ done · 🔄 in progress · ⏳ planned
 - More zombie archetypes (Runner, Brute, Crawler, Mutant), more infection classes
 - Seed-based procedural city generator
 
+## PHASE 07 — Living city (v0.6) ✅
+Product-owner feedback on v0.5: hard to read, streets too crowded, city not attractive.
+Bigger zoned city (residential, commercial, upscale, industrial, port), parks, sea, traffic with lights,
+day/night, new procedural art, fewer visible pedestrians, performance chunking.
+
+## PHASE 08 — Fun and challenge (v0.7) ⏳
+Product-owner feedback: too easy (buy every evolution and watch). Candidate mechanics were proposed to
+the product owner (escalating/tiered evolutions, adaptive resistance, cure milestones, DNA bubbles,
+horde commands, special zombies, objectives, night effects, city events); implementation follows their pick.
+
 ## PHASE 06 — GitHub Pages ⏳
 Production build, GitHub Actions, deployment, mobile verification, docs.

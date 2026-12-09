@@ -108,3 +108,17 @@ JSON in `localStorage` key `marco-zero:save:v1`; population typed arrays are
 base64 (~270 KB). The city and initial population are rebuilt from the seed,
 then the save overwrites dynamic state. Saves are versioned and rejected if the
 version or population size differs.
+
+### D-012 Main city: Porto Esperança (v0.6)
+Requested by the product owner ("SimCity-like", bigger, residential/industrial areas, parks, cars, traffic
+lights). 64×64 tiles, road grid every 9 tiles, six zoned districts, sea on the east edge. Generated from a
+hand-written zoning plan plus a seed (`porto-esperanca-02`), so it is deterministic. The old 41×41 test city
+stays for fast unit tests.
+
+### T-017 Visual readability and rendering budget (v0.6)
+- Population 3,200; calm healthy pedestrians are rendered 1 in ~3 (`HEALTHY_SAMPLE`). Infected, panicking and
+  undead agents are always drawn. The simulation is not affected.
+- Traffic is cosmetic (does not interact with the infection) to keep the simulation cost unchanged.
+- Ground and shadows are split into 8×8-tile chunks (culled); building Graphics use `batchMode: 'no-batch'`
+  (geometry uploaded once). If FPS < 30 the renderer drops to 1× resolution.
+- Save key is now `marco-zero:save:v2`.

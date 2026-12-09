@@ -4,6 +4,9 @@
  */
 export type BuildingType =
   | 'residential'
+  | 'house'
+  | 'office'
+  | 'warehouse'
   | 'hospital'
   | 'police'
   | 'school'
@@ -51,6 +54,9 @@ const base = {
 
 export const BUILDING_TYPES: Record<BuildingType, BuildingTypeDef> = {
   residential: { ...base, type: 'residential', label: 'Residencial', color: 0xb9a48a, roofColor: 0x8c6f57, jobWeight: 0, housing: 1 },
+  house: { ...base, type: 'house', label: 'Casa', color: 0xe9d9a8, roofColor: 0xc4623a, jobWeight: 0, housing: 1 },
+  office: { ...base, type: 'office', label: 'Escritórios', color: 0x7fa6bf, roofColor: 0x5d6b78, jobWeight: 1.4 },
+  warehouse: { ...base, type: 'warehouse', label: 'Armazém', color: 0xa3a69a, roofColor: 0x7d8278, jobWeight: 0.9 },
   hospital: { ...base, type: 'hospital', label: 'Hospital', color: 0xe8eef2, roofColor: 0xc8d4dc, jobWeight: 1.6, medical: true },
   police: { ...base, type: 'police', label: 'Delegacia', color: 0x5a6f9a, roofColor: 0x3d4f75, jobWeight: 1.2, police: true, shelter: true },
   school: { ...base, type: 'school', label: 'Escola', color: 0xd9b45a, roofColor: 0xa8823a, jobWeight: 1.4, shelter: true },

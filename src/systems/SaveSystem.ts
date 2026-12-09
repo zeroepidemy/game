@@ -6,7 +6,7 @@ import type { Outcome } from './OutcomeSystem';
 import type { InfectionTotals } from '@/simulation/Infection';
 import type { AbilityId } from '@/data/evolutions/types';
 
-export const SAVE_KEY = 'marco-zero:save:v1';
+export const SAVE_KEY = 'marco-zero:save:v2';
 const SAVE_VERSION = 1;
 
 type TypedArray = Uint8Array | Int16Array | Uint16Array | Int32Array | Float32Array;

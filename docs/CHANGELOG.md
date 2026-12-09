@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.6.0] — 2026-12-09 — Phase 07: living city (visual release)
+### Added
+- New main city **Porto Esperança** (`data/cities/portoEsperanca.ts`): 64×64 tiles, seeded generator over a
+  zoning plan with six districts (Jardim Aurora, Vila Operária, Centro, Bela Vista, Distrito Industrial, Porto),
+  ~157 buildings (houses, apartments, towers, glass offices, factories, warehouses, schools, hospitals...),
+  parks with a pond, a central plaza, the sea with docks, cranes and boats. Street addresses for houses.
+- Tile surfaces (park, water, plaza) and decorative props in `CityDef`; water is not walkable.
+- New building types: `house`, `office`, `warehouse`.
+- Procedural art (`rendering/art/`): per-type buildings with windows, balconies, gable tile roofs, water tanks,
+  sawtooth factory roofs with striped chimneys, glass curtain walls, helipads; ground with grass, sidewalks,
+  curbs, lane markings and zebra crossings; trees (incl. purple/yellow ipês), palms, lamps, fountains, pools, courts.
+- Building shadows, chimney smoke, district name labels when zoomed out.
+- Day/night cycle: ambient tint, lit windows and street-lamp glow at night (`rendering/DayNight.ts`).
+- Ambient traffic (`world/Traffic.ts`, `rendering/TrafficLayer.ts`): cars, taxis and buses keep to the right lane,
+  turn at intersections, obey traffic lights and queue; traffic follows the time of day and public alert;
+  collapsing districts leave wrecked cars.
+- Tests: main city (zoning, reachability, water, determinism), traffic and day/night.
+### Changed
+- Population 5,000 → 3,200 on a 2.4× bigger map; calm healthy pedestrians are drawn 1 in ~3 (simulation unchanged).
+- Agents visible from zoom 0.42 (default view shows people); smaller sprites; subtler crowd dots.
+- Ground and shadows are chunked (8×8 tiles) and culled; static building geometry is not re-batched per frame;
+  adaptive quality drops to 1× pixel density on slow GPUs.
+- Save key bumped to `marco-zero:save:v2` (old saves belong to the old city).
+
 ## [0.5.0] — 2026-12-08 — Phase 05: playable MVP
 ### Added
 - `systems/OutcomeSystem` (configurable victory/defeat), `systems/SaveSystem` (versioned localStorage save, base64 typed arrays).

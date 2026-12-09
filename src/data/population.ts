@@ -1,7 +1,7 @@
 /** Population & routine tuning (Phase 02). Times are in game minutes. */
 export const POPULATION_CONFIG = {
-  /** Simulated inhabitants of the test city (MVP target: up to 5,000). */
-  count: 5000,
+  /** Simulated inhabitants (v0.6: 3,200 on the 64x64 city; less crowded streets). */
+  count: 3200,
   /** Game minutes advanced per simulation tick (tick = 100 ms real at 1x). */
   minutesPerTick: 1,
   /** Day starts at 06:00 so the morning commute is visible immediately. */

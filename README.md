@@ -3,7 +3,7 @@
 Mobile-first isometric zombie-infection strategy game for the browser.
 Evolve the NECROSE infection, watch a living city react, and dominate every district.
 
-> Status: **Phase 05 — playable MVP (v0.5.0)**. Play it at
+> Status: **v0.6.0 — living city** (bigger zoned city, traffic, day/night). Play it at
 > https://zeroepidemy.github.io/game/
 
 ## How to play

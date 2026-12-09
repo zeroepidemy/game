@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { City, NO_BUILDING } from '@/world/City';
+import { City, NO_BUILDING, TILE_PARK, TILE_WATER } from '@/world/City';
 import { nextStep } from '@/world/Pathfinding';
 import { TEST_CITY } from '@/data/cities/testCity';
+import { PORTO_ESPERANCA, buildPortoEsperanca } from '@/data/cities/portoEsperanca';
 
 describe('City (test city)', () => {
   const city = new City(TEST_CITY);
@@ -52,5 +53,37 @@ describe('City (test city)', () => {
       y = Math.floor(next / city.width);
     }
     expect([x, y]).toEqual([to.doorX, to.doorY]);
+  });
+});
+
+describe('Porto Esperança (main city)', () => {
+  const city = new City(PORTO_ESPERANCA);
+
+  it('has six zoned districts, a sea, parks and well over a hundred buildings', () => {
+    expect(city.districts.length).toBe(6);
+    expect(city.buildings.length).toBeGreaterThan(120);
+    expect(city.buildings.filter((b) => b.type === 'house').length).toBeGreaterThan(50);
+    let water = 0;
+    let park = 0;
+    for (const t of city.tiles) {
+      if (t === TILE_WATER) water++;
+      if (t === TILE_PARK) park++;
+    }
+    expect(water).toBeGreaterThan(200);
+    expect(park).toBeGreaterThan(100);
+  });
+
+  it('every building door reaches every other building', () => {
+    const a = city.buildings[0];
+    for (const b of city.buildings) expect(Number.isFinite(b.flow[city.idx(a.doorX, a.doorY)])).toBe(true);
+  });
+
+  it('water is never walkable', () => {
+    for (let i = 0; i < city.tiles.length; i++) if (city.tiles[i] === TILE_WATER) expect(city.walkable[i]).toBe(0);
+  });
+
+  it('is deterministic for a seed', () => {
+    const again = buildPortoEsperanca();
+    expect(again.buildings.map((b) => `${b.name}@${b.x},${b.y}`)).toEqual(PORTO_ESPERANCA.buildings.map((b) => `${b.name}@${b.x},${b.y}`));
   });
 });

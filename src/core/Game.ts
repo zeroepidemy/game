@@ -2,7 +2,7 @@ import { EventBus } from './EventBus';
 import { GameLoop, type SimulationSpeed } from './GameLoop';
 import type { GameEvents } from './events';
 import { GAME_CONFIG } from '@/data/config';
-import { TEST_CITY } from '@/data/cities/testCity';
+import { PORTO_ESPERANCA } from '@/data/cities/portoEsperanca';
 import type { AbilityId } from '@/data/evolutions/types';
 import { Simulation } from '@/simulation/Simulation';
 import { DISTRICT_STATE_LABEL } from '@/systems/TerritorySystem';
@@ -11,6 +11,8 @@ import { gridToScreen, screenToGrid } from '@/world/Isometric';
 import { Renderer } from '@/rendering/Renderer';
 import { AgentLayer } from '@/rendering/AgentLayer';
 import { UnitLayer } from '@/rendering/UnitLayer';
+import { TrafficLayer } from '@/rendering/TrafficLayer';
+import { Traffic, trafficTarget } from '@/world/Traffic';
 import type { BuildingVisualState } from '@/rendering/BuildingView';
 import { GestureController } from '@/ui/input/GestureController';
 import { InfoPanel, row } from '@/ui/InfoPanel';
@@ -39,6 +41,8 @@ export class Game {
   private readonly renderer = new Renderer();
   private agents: AgentLayer | null = null;
   private units: UnitLayer | null = null;
+  private traffic: Traffic | null = null;
+  private trafficLayer: TrafficLayer | null = null;
   private gestures: GestureController | null = null;
   private infoPanel: InfoPanel | null = null;
   private readonly toasts = new Toasts();
@@ -62,9 +66,9 @@ export class Game {
   private saveTimer = 0;
   private fpsSamples: number[] = [];
 
-  constructor(seed = TEST_CITY.seed) {
+  constructor(seed = PORTO_ESPERANCA.seed) {
     this.seed = seed;
-    this.sim = new Simulation(TEST_CITY, seed);
+    this.sim = new Simulation(PORTO_ESPERANCA, seed);
     this.camera = new Camera(Renderer.cityBounds(this.sim.city));
     this.prevX = new Float32Array(this.sim.pop.x);
     this.prevY = new Float32Array(this.sim.pop.y);
@@ -89,6 +93,8 @@ export class Game {
     const pixi = this.renderer.app.renderer;
     this.agents = new AgentLayer(this.renderer.entityLayer, this.renderer.overlayLayer, pixi);
     this.units = new UnitLayer(this.renderer.entityLayer, this.renderer.fxLayer, pixi);
+    this.traffic = new Traffic(this.sim.city, `${this.seed}:traffic`);
+    this.trafficLayer = new TrafficLayer(this.traffic, this.renderer.entityLayer, pixi);
     this.hudRoot = hudRoot;
     this.buildHud(hudRoot);
     this.showStartScreen();
@@ -103,6 +109,7 @@ export class Game {
       this.loop.advance(ticker.deltaMS);
       this.gestures?.update(ticker.deltaMS);
       this.renderer.applyCamera(this.camera);
+      this.updateAmbientLife(ticker.deltaMS / 1000);
       const alpha = this.loop.paused ? 1 : Math.min(1, this.loop.alpha);
       this.agents?.update(this.sim.pop, this.prevX, this.prevY, alpha, this.camera);
       this.units?.update(this.sim.resistance);
@@ -132,6 +139,25 @@ export class Game {
       if (document.visibilityState === 'hidden') this.save();
     });
     window.addEventListener('pagehide', () => this.save());
+  }
+
+  /** Day/night lighting, traffic, chimney smoke and labels (cosmetic, every frame). */
+  private updateAmbientLife(realDt: number): void {
+    const sim = this.sim;
+    this.renderer.setTimeOfDay(sim.minuteOfDay + (this.loop.paused ? 0 : this.loop.alpha));
+    const dt = realDt * Math.min(2, this.loop.speed);
+    if (this.traffic && this.trafficLayer) {
+      const started = sim.infection.started;
+      const states = sim.territory.states;
+      this.traffic.update(dt, {
+        target: trafficTarget(sim.minuteOfDay, started ? sim.resistance.state.alert : 0),
+        wreckRate: (d) => (!started ? 0 : states[d] === 'dominated' ? 0.08 : states[d] === 'collapsing' ? 0.03 : states[d] === 'active' ? 0.004 : 0),
+      });
+      this.trafficLayer.setAmbient(this.renderer.ambient);
+      this.trafficLayer.update(this.camera);
+    }
+    this.renderer.smoke?.update(dt, this.renderer.ambient);
+    this.renderer.labels?.update(this.camera.zoom);
   }
 
   /** Autosave (only once the outbreak has started). */
@@ -183,6 +209,8 @@ export class Game {
     if (this.fpsSamples.length < 12) return;
     const avg = this.fpsSamples.reduce((a, b) => a + b, 0) / this.fpsSamples.length;
     this.fpsSamples.length = 0;
+    // Slow GPU: render at 1x pixel density (biggest win on low-end phones).
+    if (avg < 30) this.renderer.lowerResolution();
     if (!this.agents || this.camera.zoom < AGENT_ZOOM_THRESHOLD) return;
     if (avg < 38) this.agents.maxSprites = Math.max(250, this.agents.maxSprites - 150);
     else if (avg > 55) this.agents.maxSprites = Math.min(900, this.agents.maxSprites + 100);
@@ -267,8 +295,9 @@ export class Game {
     const c = gridToScreen({ x: city.width / 2, y: city.height / 2 });
     const b = Renderer.cityBounds(city);
     const fit = Math.min(this.renderer.screenWidth / (b.maxX - b.minX), this.renderer.screenHeight / (b.maxY - b.minY));
-    this.camera.minZoom = Math.min(0.35, fit * 0.9);
-    this.camera.zoom = Math.max(fit, Math.min(0.45, this.renderer.screenWidth / 1200));
+    const widthFit = this.renderer.screenWidth / (b.maxX - b.minX);
+    this.camera.minZoom = Math.min(0.35, Math.max(fit, widthFit * 1.1));
+    this.camera.zoom = Math.max(fit, Math.min(0.6, Math.max(0.45, this.renderer.screenWidth / 1200)));
     this.camera.centerOn(c.x, c.y);
   }
 

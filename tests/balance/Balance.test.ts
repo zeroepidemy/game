@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Simulation } from '@/simulation/Simulation';
-import { TEST_CITY } from '@/data/cities/testCity';
+import { PORTO_ESPERANCA } from '@/data/cities/portoEsperanca';
 
 /**
  * Full-game balance checks (slow: ~1 min). Run with `npm run test:balance`.
@@ -10,7 +10,7 @@ import { TEST_CITY } from '@/data/cities/testCity';
 const ORDER = ['saliva', 'silent', 'necrosis', 'drugResistance', 'fever', 'frenzyGland', 'awakening', 'runners', 'spores', 'necroticSkin', 'carrierSwarm', 'hiveMind'];
 
 function play(active: boolean, seed: string, maxDays = 16): Simulation {
-  const sim = new Simulation(TEST_CITY, seed);
+  const sim = new Simulation(PORTO_ESPERANCA, seed);
   sim.seedInfection(1, 3);
   for (let t = 0; t < maxDays * 1440 && !sim.outcome; t++) {
     sim.step();
